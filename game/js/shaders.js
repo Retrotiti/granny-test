@@ -140,13 +140,20 @@ export const FS_V = /* glsl */`out vec2 vUv; void main(){ vUv=position.xy*.5+.5;
 export const DOWN_F = /* glsl */`precision highp float; uniform sampler2D t; uniform vec2 px; uniform float th; in vec2 vUv; layout(location=0) out vec4 o;
 void main(){ vec3 c=vec3(0.); for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){ vec3 a=texture(t,vUv+vec2(x,y)*px).rgb; a=min(a,vec3(12.)); c+=a*(x==0&&y==0?.25:(x==0||y==0)?.125:.0625); } if(th>0.){ float l=max(c.r,max(c.g,c.b)); c*=max(l-th,0.)/max(l,1e-4); } o=vec4(c,1.); }`;
 export const UP_F = /* glsl */`precision highp float; uniform sampler2D t, t2; uniform vec2 px; in vec2 vUv; layout(location=0) out vec4 o; void main(){ vec3 c=vec3(0.); for(int i=0;i<8;i++){ float a=float(i)*.785; c+=texture(t,vUv+vec2(cos(a),sin(a))*px*1.6).rgb; } o=vec4(c/8.*.85+texture(t2,vUv).rgb,1.); }`;
-export const FINAL_F = /* glsl */`precision highp float; uniform sampler2D t, tb; uniform float uTime, uExp, uFear, uGrain, uBlack, uBlur, uRed, uHide; uniform vec2 uRes; in vec2 vUv; layout(location=0) out vec4 o;
+export const FINAL_F = /* glsl */`precision highp float; uniform sampler2D t, tb; uniform float uTime, uExp, uFear, uGrain, uBlack, uBlur, uRed, uHide; uniform vec3 uHideK; uniform vec2 uRes; in vec2 vUv; layout(location=0) out vec4 o;
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 aces(vec3 x){ const mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777), b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); vec3 v=a*x; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return clamp(b*v,0.,1.); }
 void main(){ vec2 c=vUv-.5; float r2=dot(c,c); float ca=(.0014+.006*uFear)*r2*4.; vec3 k=vec3(texture(t,vUv-c*ca).r,texture(t,vUv).g,texture(t,vUv+c*ca).b); if(uBlur>.01){ vec3 s=vec3(0.); for(int i=0;i<12;i++){ float a=float(i)*2.4,q=sqrt(float(i)/12.)*uBlur*.03; s+=texture(t,vUv+vec2(cos(a),sin(a)*1.8)*q).rgb; } k=mix(k,s/12.,min(1.,uBlur*2.)); }
   k+=texture(tb,vUv).rgb*.10; k*=uExp; k=aces(k); k=pow(k,vec3(1./2.2)); float lum=dot(k,vec3(.3,.59,.11)); k=mix(vec3(lum),k,.94-.3*uFear); k*=mix(vec3(1.),vec3(1.06,.94,.92),uFear*.7); 
   float vg=smoothstep(.92,.18,length(c*vec2(1.12,1.))*(1.15+.45*uFear)); k*=mix(.30,1.,vg); 
-  if(uHide>0.){ float a=smoothstep(.02,.10,vUv.y-.0)*smoothstep(.98,.90,vUv.y); k*=mix(1.,a,uHide); }
+  // what is in front of the eyes in a hiding place. uHideK: kind, how far the head is turned, width of the picture
+  if(uHide>0.){ float a; vec3 m=vec3(.030,.021,.015), lb=min(texture(tb,vUv).rgb,vec3(.22)); vec2 p=vec2(c.x*uHideK.z,c.y); float n=h(floor(vec2(p.x*90.,p.y*7.+h(vec2(floor(p.x*90.),3.))*5.)));
+    if(uHideK.x<.5) a=smoothstep(.0,.07,vUv.y)*smoothstep(1.,.93,vUv.y);
+    else if(uHideK.x<1.5){ float x=p.x+uHideK.y*.10+p.y*.025, w=mix(1.6,.56,uHide), e=abs(x)-w; a=smoothstep(.016,-.010,e); m*=.55+.7*n; m+=lb*vec3(.34,.21,.13)*(.7+.5*n)*smoothstep(.085,.0,e)+lb*vec3(.08,.05,.035)*smoothstep(.45,.0,e); }
+    else if(uHideK.x<2.5){ float y=p.y-.02+p.x*.02, w=mix(.8,.27,uHide)+.006*sin(p.x*7.)+.004*sin(p.x*19.+2.); a=smoothstep(.04,-.012,abs(y)-w)*smoothstep(1.16,.85,abs(p.x)); m*=.55+.7*h(floor(vec2(p.y*90.,p.x*5.))); m+=lb*vec3(.10,.07,.05)*smoothstep(.12,.0,abs(y)-w); }
+    else if(uHideK.x>3.5){ float e=p.y-mix(.8,.335,uHide)-p.x*.03*cos(uHideK.y); a=smoothstep(.020,-.010,e)*smoothstep(.0,.07,vUv.y); m*=.6+.6*h(floor(vec2(p.y*70.,p.x*4.))); m+=lb*vec3(.20,.13,.09)*smoothstep(.05,.0,e)*step(0.,p.y); }
+    else { float t_=atan(p.y,p.x), r=length(p*vec2(.56,1.)), w=mix(1.2,.40,uHide)+.020*sin(t_*3.+.7)+.013*sin(t_*7.+2.)+.006*sin(t_*17.); a=smoothstep(.030,-.010,r-w); m=vec3(.050,.048,.042)*(.6+.35*sin(t_*23.+r*9.)*smoothstep(.0,.2,r-w)+.3*n); m+=lb*.08*smoothstep(.10,.0,r-w); }
+    k=mix(m*smoothstep(0.,1.,uHide),k,a); }
   float g=h(floor(vUv*uRes*.75)+fract(uTime*7.13)*431.)-.5; k+=g*uGrain*(1.15-lum)*.9; k=mix(k,vec3(.32,.0,.0)*(.3+lum),uRed*smoothstep(.1,.6,length(c))); k*=1.-uBlack; o=vec4(k,1.); }`;
 export const TV_F = HEAD + /* glsl */`
 in vec3 vP; centroid in vec3 vN; in vec2 vUv; uniform float uOn; layout(location=0) out vec4 o;

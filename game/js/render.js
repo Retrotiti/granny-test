@@ -51,7 +51,7 @@ export class Engine {
     this.fsS = new T.Scene(); this.fsM = new T.Mesh(tri); this.fsM.frustumCulled = false; this.fsS.add(this.fsM); this.fsC = new T.Camera();
     const fm = (f, u) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SH.FS_V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
     this.downM = fm(SH.DOWN_F, { t: { value: null }, px: { value: new T.Vector2() }, th: { value: 0 } }); this.upM = fm(SH.UP_F, { t: { value: null }, t2: { value: null }, px: { value: new T.Vector2() } });
-    this.P = { t: { value: null }, tb: { value: null }, uTime: this.G.uTime, uExp: { value: 1 }, uFear: { value: 0 }, uGrain: { value: .055 }, uBlack: { value: 0 }, uBlur: { value: 0 }, uRed: { value: 0 }, uHide: { value: 0 }, uRes: { value: new T.Vector2() } };
+    this.P = { t: { value: null }, tb: { value: null }, uTime: this.G.uTime, uExp: { value: 1 }, uFear: { value: 0 }, uGrain: { value: .055 }, uBlack: { value: 0 }, uBlur: { value: 0 }, uRed: { value: 0 }, uHide: { value: 0 }, uHideK: { value: new T.Vector3() }, uRes: { value: new T.Vector2() } };
     this.finM = fm(SH.FINAL_F, this.P); this.scale = 1; this.dyn = []; this.stat = []; this.castM = []; this.useLan = false; this.useTorch = false;
   }
   resize() {
@@ -126,7 +126,7 @@ export class Engine {
   light(k, v) { for (const o of this.mv[k] || []) if (o.material.uniforms.uHi) o.material.uniforms.uHi.value = v; }
   panes() {
     const P = this.W_.plan; this.paneM = [];
-    for (const [z, ax, c, a, y, nb, ws, ww, wh, sd] of P.windows) { const m = this.mat(SH.PANE_V, SH.PANE_F, { ...this.GS, uZoneD: { value: z } }, { side: T.DoubleSide }); const o = new T.Mesh(new T.PlaneGeometry(ww, wh), m); const h = y + ws + wh / 2, e = c - sd * .03; if (ax === 'x') { o.position.set(e, h, a); o.rotation.y = sd * Math.PI / 2; } else { o.position.set(a, h, e); o.rotation.y = sd > 0 ? 0 : Math.PI; } o.zone = z; this.SG.add(o); this.stat.push(o); this.paneM.push(o); }
+    const F = P.front; /* and the glass above the front door */ for (const [z, ax, c, a, y, nb, ws, ww, wh, sd] of [...P.windows, [3, 'z', F.z, F.x, 0, 0, F.h, F.w, .42, -1]]) { const m = this.mat(SH.PANE_V, SH.PANE_F, { ...this.GS, uZoneD: { value: z } }, { side: T.DoubleSide }); const o = new T.Mesh(new T.PlaneGeometry(ww, wh), m); const h = y + ws + wh / 2, e = c - sd * .03; if (ax === 'x') { o.position.set(e, h, a); o.rotation.y = sd * Math.PI / 2; } else { o.position.set(a, h, e); o.rotation.y = sd > 0 ? 0 : Math.PI; } o.zone = z; this.SG.add(o); this.stat.push(o); this.paneM.push(o); }
     // glow sprites for lamps
   }
   // movable object made of a named part
