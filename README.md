@@ -15,6 +15,8 @@ Puis ouvrir `http://localhost:8123` dans Chrome. Le micro ne marche que sur `loc
 
 Le dépôt est prêt pour GitHub Pages : dans *Settings → Pages*, choisir la branche `main` et le dossier `/ (root)`, puis *Save*. Ouvrir ensuite l'adresse donnée dans Chrome, menu ⋮, *Ajouter à l'écran d'accueil*. Le jeu s'ouvre alors sans aucune barre.
 
+À la première ouverture, `game/sw.js` range tout le jeu dans le téléphone (environ 48 Mo) : ensuite, il marche sans internet. **Après chaque changement dans `game/`, lancer `python tools/offline.py`** avant d'enregistrer, sinon les téléphones ne reçoivent pas la mise à jour.
+
 ## Ce qu'il y a ici
 
 | Dossier | Contenu |
@@ -62,6 +64,7 @@ node tests/stable.mjs          # la lumière ne bouge pas quand on se déplace
 node tests/flow.mjs catch 4    # captures, à partir du jour 4
 node tests/flow.mjs mic        # micro
 node tests/music.mjs           # musiques : entrée, menu, maison, poursuite, capture
+node tests/offline.mjs         # sans internet : installation, mise à jour (cut : coupure puis reprise)
 node tests/layout.mjs          # aucun bouton n'en touche un autre, sur huit tailles d'écran
 node tests/pace.mjs            # rythme des images sur des téléphones simulés
 node tests/speed.mjs 8123      # travail demandé au téléphone par image
