@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 1er janvier 2027, après la livraison des nouvelles cachettes (`0f92e87`). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 1er janvier 2027, après la livraison du regard devant l'armoire et du bouton d'action. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -42,37 +42,23 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 - Porte : pied-de-biche, coupe-boulons, clé. Voiture : batterie, essence, clé. Aussi : fusil à fléchettes, vases à lancer, pièges.
 - Plein écran, icône, mode sans internet, mises à jour automatiques.
 - Mamie ne reste plus bloquée (`tests/stuck.mjs`).
-- Dernière livraison, les cachettes : on voit la pièce, on tourne la tête, bouton « Sortir » dans le coin en bas à droite.
+- Cachettes : on voit la pièce, on tourne la tête, bouton « Sortir » dans le coin en bas à droite.
 
 **Pas encore de retour de l'utilisateur** sur la fluidité de la grande maison et sur les nouvelles cachettes.
 
 Petite limite connue : depuis la voiture, deux endroits près de l'escalier du garage restent cachés.
 
-## 5. PROCHAINE TÂCHE, déjà acceptée
+## 5. Dernière livraison : elle fixe l'armoire, bouton d'action
 
-Demande : « fais qu'elle s'arrête devant l'armoire et fixe la fente ». L'idée proposée et acceptée : elle s'arrête **parfois** juste devant l'armoire, fixe la fente, puis repart.
+Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du regard et du nouveau bouton.
 
-### Où c'est dans le code
-- Armoires : `h2` (chambre) et `h5` (entrée), dans `W.P.hides`. Une cachette = `[id, pièce, nom, endroit où on se tient, œil, vue, bouton]`. Une armoire se reconnaît à `h[5].k === 'porte'`. L'œil `h[4]` est à la fente.
-- `game/js/ai.js`, classe `Mind` : les envies sont `this.task` et `this.queue`. Modèle à suivre : `check` (elle ouvre la cachette), dans `arrive()`, avec le compteur `bendT` dans `update()`.
-- `startSearch()` choisit les cachettes qu'elle ouvre pendant une fouille. La ronde calme est à la fin de `arrive()`.
-- `game/js/granny.js`, `update()` : gestes. La tête est réglée par `i.head`, le regard par `gm.gaze`, donné dans `picture()` de `main.js`.
-- `game/js/main.js` : `emit` reçoit les événements (`k === 'check'`, etc.) et joue les sons. Sons déjà prêts : `breath`, `scratch`, `creak`, `whisper1`.
+**Le regard** (`game/js/ai.js`) : envie `{ k: 'stare', h }`, compteur `stareT` (3,2 à 4,6 s), tête penchée `peer`, délai `stareGap` (70 à 150 s) entre deux arrêts.
+- `wardrobe()` choisit une armoire proche, par la distance et le hasard seulement. **Ne jamais y tester si le joueur est dedans.** `before()` donne l'endroit où elle se place.
+- Pendant une fouille (`startSearch()`) et parfois pendant la ronde (fin de `arrive()`). Sons dans `emit` de `main.js` : `stare` et `scratch`.
+- Toute nouvelle façon de l'interrompre doit remettre `stareT` à zéro, comme `bendT`.
+- `tests/stare.mjs` joue les mêmes parties avec et sans joueur caché : elle doit faire exactement la même chose. `tests/starepic.mjs h2 h5` fait les photos.
 
-### Proposition (à ajuster, ce ne sont pas des choix de l'utilisateur)
-- Nouvelle envie `{ k: 'stare', h }` avec un compteur `stareT` de 3 à 5 secondes : elle vient à `h[3]`, se tourne vers `h[4]`, ne bouge plus, penche lentement la tête, respire, gratte parfois la porte, puis repart.
-- Quand : pendant une fouille, pour une armoire proche qu'elle n'ouvre pas, et rarement pendant ses rondes. Mettre un délai entre deux fois pour que ça reste surprenant.
-- Regard : `gm.gaze` vers la fente `h[4]`, pas vers le joueur.
-
-### Pièges à éviter
-- **Ne jamais tester si le joueur est caché dedans** pour décider de s'arrêter : elle doit le faire aussi devant une armoire vide, sinon elle triche.
-- Elle n'attrape pas le joueur silencieux. S'il parle, `noise()` la fait déjà ouvrir la cachette : garder ça.
-- `move()` et `unstick()` doivent traiter `stareT` comme `bendT`, sinon le filet de sécurité la croit bloquée au bout de 4 secondes.
-- Remettre `stareT` à zéro partout où `bendT` l'est, et aussi quand une fouille ou une poursuite commence.
-- Le joueur doit pouvoir la voir repartir.
-
-### Vérifier
-Écrire `tests/stare.mjs` : elle s'arrête aussi souvent avec ou sans joueur dans l'armoire, reste le temps prévu, n'attrape pas un joueur silencieux, ouvre si on parle, puis repart. Relancer ensuite `stuck`, `hides`, `bot`, `scare`, `flow`. Faire des photos avec `tests/peek.mjs`.
+**Le bouton d'action** (`#bUse`, la main) est à gauche du bouton « s'accroupir », toujours à la même place, pâle quand il n'y a rien à faire. Il remplace l'ancien bouton du milieu : `#useT` n'est plus qu'un texte (« Ouvrir », « Prendre : ... »). Lancer est à gauche de la main, tirer au-dessus.
 
 ## 6. Livrer un changement
 
@@ -90,6 +76,7 @@ Servir le jeu : `python3 -m http.server 8123 --bind 127.0.0.1 -d game`. Playwrig
 
 | Commande | Ce qu'elle vérifie |
 |---|---|
+| `node tests/stare.mjs` | elle fixe l'armoire sans tricher |
 | `node tests/hides.mjs h2 h5` | on voit Mamie depuis les cachettes |
 | `node tests/peek.mjs h2,h5 0 -0.8 0.8` | photos depuis les cachettes, tête tournée |
 | `node tests/stuck.mjs` | Mamie n'est jamais bloquée, visite toute la maison |
