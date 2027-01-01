@@ -70,6 +70,7 @@ node tests/flow.mjs mic        # micro
 node tests/music.mjs           # musiques : entrée, menu, maison, poursuite, capture
 node tests/offline.mjs         # sans internet : installation, mise à jour (cut : coupure puis reprise)
 node tests/hides.mjs           # depuis chaque cachette, voit-on Mamie partout dans la pièce
+node tests/peek.mjs h2,h5 0 0.8 # photos depuis des cachettes, tête tournée
 node tests/view.mjs            # rien ne manque à l'image (seules les pièces vues par les portes sont dessinées)
 node tests/layout.mjs          # aucun bouton n'en touche un autre, sur huit tailles d'écran
 node tests/pace.mjs            # rythme des images sur des téléphones simulés
