@@ -60,6 +60,16 @@ Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du 
 
 **Le bouton d'action** (`#bUse`, la main) est à gauche du bouton « s'accroupir », toujours à la même place, pâle quand il n'y a rien à faire. Il remplace l'ancien bouton du milieu : `#useT` n'est plus qu'un texte (« Ouvrir », « Prendre : ... »). Lancer est à gauche de la main, tirer au-dessus.
 
+### Idées gardées pour plus tard
+
+L'utilisateur a demandé de les garder. **Ce n'est pas encore un accord pour les faire** : attendre qu'il en choisisse une. Chacune tient en moins de 10 minutes.
+1. Elle fait semblant de partir : après une fouille, elle quitte la pièce, puis revient parfois quelques secondes plus tard (hasard seul, jamais parce que le joueur est là).
+2. Elle toque à l'armoire : trois coups lents pendant qu'elle fixe la fente, même si l'armoire est vide.
+3. Le cœur dans la main : le téléphone vibre comme un cœur quand elle approche, de plus en plus vite.
+4. Elle éteint en partant : parfois, elle coupe la lumière de la pièce qu'elle vient de fouiller.
+5. Boutons à ta main : réglages de la taille et du côté (droitier ou gaucher).
+6. Vos records : meilleur temps par joueur et par niveau sur l'écran de fin.
+
 ## 6. Livrer un changement
 
 1. Modifier `game/`.
