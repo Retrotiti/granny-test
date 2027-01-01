@@ -2,7 +2,7 @@
 from paths import ROOT,WORK
 import bpy,sys,glob,os,json,numpy as np
 S=WORK+''; A=S+'cc0/files/'; os.makedirs(S+'props',exist_ok=True)
-from layout import P
+from layout import P,MOVE,CLOSED,PUSH,DROP
 extra=['Chandelier_01','Chandelier_03','Chandelier_02','caged_hanging_light','hanging_industrial_lamp','Lantern_01','crowbar_01','bolt_cutters_01','metal_jerrycan','bolt_action_rifle_7_62','vintage_flashlight','ceramic_vase_01','painted_wooden_nightstand','Rockingchair_01']
 names=sorted({p[0] for p in P}|set(extra)); k,n=int(sys.argv[1]),int(sys.argv[2])
 if len(sys.argv)>3: names=[sys.argv[3]]
@@ -37,12 +37,35 @@ for name in names[k::n]:
     if name in CLOSE:
         for o in obs:
             if 'door' in o.name: o.rotation_mode='XYZ'; o.rotation_euler=(0,0,0)
-    bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT')
-    for o in obs: 
-        o.select_set(True); mw=o.matrix_world.copy(); o.data=o.data.copy(); o.data.transform(mw); o.parent=None; o.matrix_world.identity()
+    mv=MOVE.get(name,{})
+    for o in obs:
+        if o.name in mv: o.rotation_mode='XYZ'; o.rotation_euler=(np.radians(CLOSED.get(o.name,0)),0,0); o.location.y+=PUSH.get(o.name,0)
+    bpy.context.view_layer.update(); obs=[o for o in obs if not(mv and o.name.startswith(DROP))]; piv=[np.array(next(o for o in obs if o.name==k).matrix_world.translation)[[0,2,1]]*[1,1,-1] for k in mv]
+    names_=[o.name for o in obs]
+    for o in obs:
+        mw=o.matrix_world.copy(); o.data=o.data.copy(); o.data.transform(mw); o.parent=None; o.matrix_world.identity()
         for l in o.data.uv_layers: l.name='UVMap'
-    bpy.context.view_layer.objects.active=obs[0]
-    if len(obs)>1: bpy.ops.object.join()
-    o=bpy.context.view_layer.objects.active; o.data.calc_loop_triangles(); t=len(o.data.loop_triangles); tg=TGT.get(name,3000)
-    full=tris(o,min(1,tg/t)); low=tris(o,min(1,min(420,tg*.3)/t),60); mats=[m.name for m in o.data.materials]
-    np.savez(S+f'props/{name}.npz',p=full[0],n=full[1],u=full[2],i=full[3],m=full[4],lp=low[0],li=low[3],mats=np.array(mats)); print(name,t,'->',len(full[3]),len(full[0]),'low',len(low[3]),np.round(np.ptp(full[0],0),2),mats,flush=True)
+    def join(L):
+        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in L]; bpy.context.view_layer.objects.active=L[0]
+        if len(L)>1: bpy.ops.object.join()
+        o=bpy.context.view_layer.objects.active; o.data.calc_loop_triangles(); return o,len(o.data.loop_triangles)
+    groups=[[o for o,k in zip(obs,names_) if k not in mv]]+[[o for o,k in zip(obs,names_) if k==q] for q in mv]; J=[join(L) for L in groups]; t=sum(a[1] for a in J); tg=TGT.get(name,3000)+(900 if mv else 0); mats=[]; acc=[]; c=0
+    for g,(o,tt) in enumerate(J):
+        r=min(1,max(tg/t,90/tt)); f_=tris(o,r); mm=[mats.index(m.name) if m.name in mats else (mats.append(m.name) or len(mats)-1) for m in o.data.materials]; acc.append((f_[0],f_[1],f_[2],f_[3]+c,np.array(mm)[f_[4]],np.full(len(f_[3]),g))); c+=len(f_[0])
+    full=[np.concatenate([a[q] for a in acc]) for q in range(6)]
+    # where a thing can lie inside each drawer or cupboard: drop a line from above and keep the first board it meets
+    def drop(x,z,y1,g,y0=-9):
+        T=full[0][full[3][full[5]==g]]; a=T[:,0][:,[0,2]];b=T[:,1][:,[0,2]]-a;c_=T[:,2][:,[0,2]]-a; d=b[:,0]*c_[:,1]-b[:,1]*c_[:,0]; d[abs(d)<1e-9]=1e9; q=np.array([x,z])-a; u=(q[:,0]*c_[:,1]-q[:,1]*c_[:,0])/d; v=(b[:,0]*q[:,1]-b[:,1]*q[:,0])/d; ok=(u>=0)&(v>=0)&(u+v<=1); y=T[:,0,1]+u*(T[:,1,1]-T[:,0,1])+v*(T[:,2,1]-T[:,0,1]); nn=np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]); nn=nn[:,1]/np.maximum(np.linalg.norm(nn,axis=1),1e-12); up=y[ok&(nn>.6)&(y<y1)&(y>y0)]; lo_=float(up.max()) if len(up) else -1.; dn=y[ok&(abs(nn)>.6)&(y>lo_+.05)]; return lo_,(float(dn.min())-lo_ if len(dn) else 1.)
+    spot=[]; box=[]; room=[]
+    for g,(k,(kind,am,cl,lb)) in enumerate(mv.items(),1):
+        V=full[0][np.unique(full[3][full[5]==g])]; lo,hi=V.min(0),V.max(0); cx,cz=(lo[0]+hi[0])/2,(lo[2]+hi[2])/2; 
+        if kind=='slide': z=hi[2]-(hi[2]-lo[2])*.36; y,h=drop(cx,z,hi[1]-.006,g); h=hi[1]-y-.012
+        elif kind=='turn': z=lo[2]-.15; y,h=drop(cx,z,lo[1]+(hi[1]-lo[1])*(.42 if lb=='placard' else .30),0,lo[1]-.12)
+        elif 'chest' in k: z=cz; y,h=drop(cx,z,lo[1]-.01,0); h=.10
+        else: z=cz-.17; y,h=drop(cx,z,lo[1]+(hi[1]-lo[1])*.25,0)
+        spot.append((cx,y,z)); room.append((hi[0]-lo[0]-.05,h)); box.append((*lo,*hi)); print('   ',k,kind,'inside y',round(y,3),'free',np.round(room[-1],2),'box',lo.round(2),hi.round(2))
+    if name=='treasure_chest':   # its iron bands lie exactly on the wood: lift them by one millimetre
+        from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+        _,w=np.unique(np.round(full[0],4),axis=0,return_inverse=True); w=w.ravel(); j=w[full[3]]; _,l=cc(coo_matrix((np.ones(len(j)*2),(np.r_[j[:,0],j[:,1]],np.r_[j[:,1],j[:,2]])),shape=(w.max()+1,)*2)); T=full[0][full[3]]; ar=np.bincount(l[j[:,0]],weights=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1)/2,minlength=l.max()+1); sm=ar[l[w]]<.2; full[0][sm]+=full[1][sm]*.0011
+    o,_=join([a[0] for a in J]); low=tris(o,min(1,min(420,tg*.3)/t),60)
+    np.savez(S+f'props/{name}.npz',p=full[0],n=full[1],u=full[2],i=full[3],m=full[4],g=full[5],lp=low[0],li=low[3],mats=np.array(mats),piv=np.array(piv),spot=np.array(spot),box=np.array(box),room=np.array(room)); print(name,t,'->',len(full[3]),len(full[0]),'low',len(low[3]),np.round(np.ptp(full[0],0),2),mats,flush=True)

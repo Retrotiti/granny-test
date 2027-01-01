@@ -48,7 +48,7 @@ def material(key):
         return
     mod,mn=key.split('|'); gf=glob.glob(A+mod+'/1k/*.gltf')[0]; g=json.load(open(gf)); base=mn.split('.')[0]; m=next((x for x in g['materials'] if x['name']==mn),None) or next(x for x in g['materials'] if x['name']==base); pb=m.get('pbrMetallicRoughness',{}); px=1024 if mod in BIG else 512
     fn=lambda t:os.path.join(os.path.dirname(gf),g['images'][g['textures'][t['index']].get('source',g['textures'][t['index']].get('extensions',{}).get('EXT_texture_webp',{}).get('source',0))]['uri']) if t else None
-    d=fn(pb.get('baseColorTexture'));n=fn(m.get('normalTexture'));r=fn(pb.get('metallicRoughnessTexture')); low=mn.lower(); pic={'fancy_picture_frame_02_canvas':'paint_a.png','hanging_picture_frame_03_artwork':'paint_c.png'}.get(mn); px=1024 if pic else px; d=S+pic if pic else d; q=dict(d=img(d,px,'d') if d else None,n=img(n,512,'n') if n else None,r=img(r,256,'d') if r else None,tint=pb.get('baseColorFactor',[1,1,1])[:3] if not d else [1,1,1],rf=1,metal=None)
+    d=fn(pb.get('baseColorTexture'));n=fn(m.get('normalTexture'));r=fn(pb.get('metallicRoughnessTexture')); low=mn.lower(); pic={'fancy_picture_frame_02_canvas':'paint_a.png','hanging_picture_frame_03_artwork':'paint_c.png','pot_enamel_01':'pot_clean.png'}.get(mn); px=1024 if pic and pic[:2]=='pa' else px; d=S+pic if pic else d; q=dict(d=img(d,px,'d') if d else None,n=img(n,512,'n') if n else None,r=img(r,256,'d') if r else None,tint=pb.get('baseColorFactor',[1,1,1])[:3] if not d else [1,1,1],rf=1,metal=None)
     fixm=('Chandelier','caged','hanging_ind','Lantern_01')
     if 'flame' in low: q['k']='flame'
     elif mod.startswith(fixm) and any(w in low for w in('bulb','lamps','glass')): q['k']='bulb'
@@ -62,7 +62,13 @@ if __name__=='__main__':
         g=grp[z]; return np.round(np.c_[enc(arrD[:,g]),enc(arrI[:,g]),enc(arrO[:,0]),np.zeros(len(arrD)),enc(arrO[:,1]),enc(arrO[:,2]),np.clip(arrA[:,0],0,1),np.zeros(len(arrD))]*255).astype('u1')
     # corners buried in a wall got no light at all: borrow it from the visible surfaces around
     from scipy.spatial import cKDTree
-    sp=[a for a in parts if not a.get('fix')]; AP=np.concatenate([a['p'] for a in sp]); AN=np.concatenate([a['n'] for a in sp]); AZ=np.concatenate([np.full(len(a['p']),Z[a['z']]) for a in sp]); HV=np.concatenate([np.full(len(a['p']),a['prop']<0 or 'canvas' in a['m'] or 'artwork' in a['m']) for a in sp]); bk={p:dict(v.items()) for p,v in bk.items()}; ao=bk['ao']['solid'][:,0]; lit=bk['lampD']['solid'].sum(1)+bk['lampI']['solid'].sum(1); bad=HV&((ao<.12)|(lit<2e-4)); 
+    import light as LT; E_=LT.light(); assert not any(np.isnan(e[p]).any() for e in E_ for p in LT.PASS),'light missing: run bake_new.py'
+    sp=[k for k,a in enumerate(parts) if not a.get('fix')]; c=np.cumsum([0]+[len(parts[k]['p']) for k in sp]); SL={k:slice(c[q],c[q+1]) for q,k in enumerate(sp)}; AP=np.concatenate([parts[k]['p'] for k in sp]); AN=np.concatenate([parts[k]['n'] for k in sp]); AZ=np.concatenate([np.full(len(parts[k]['p']),Z[parts[k]['z']]) for k in sp]); HV=np.concatenate([np.full(len(parts[k]['p']),parts[k]['prop']<0 or 'canvas' in parts[k]['m'] or 'artwork' in parts[k]['m'] or 'mv' in parts[k] or 'body' in parts[k]) for k in sp]); bk={p:dict(v.items()) for p,v in bk.items()}
+    for p in bk:
+        bk[p]['solid']=np.concatenate([E_[k][p] for k in sp])
+        for z in Z:
+            if os.path.exists(S+f'room_{p}_{z}.npy'): bk[p][z]=np.load(S+f'room_{p}_{z}.npy')
+    ao=bk['ao']['solid'][:,0]; lit=bk['lampD']['solid'].sum(1)+bk['lampI']['solid'].sum(1); bad=HV&((ao<.12)|(lit<2e-4))
     for z in range(7):
         gd=np.where((AZ==z)&~bad&(ao>.2))[0]; bd=np.where((AZ==z)&bad)[0]
         if not len(bd): continue
@@ -71,12 +77,7 @@ if __name__=='__main__':
     def borrow(P,N_,z):
         gd=np.where((AZ==z)&~bad&(ao>.2))[0]; dd,ii=cKDTree(AP[gd]).query(P,k=24); ii=gd[ii]; w=(.15+np.clip((AN[ii]*N_[:,None]).sum(2),0,1))/(dd+.04)**1.5; w/=w.sum(1,keepdims=True); return [(bk[p_]['solid'][ii]*w[...,None]).sum(1)*.85 for p_ in('lampD','lampI','other','ao')]
     print('relit corners',int(bad.sum()),'of',int(HV.sum()))
-    for a in parts:
-        f=1 if a.get('fix') else 0; k='fix' if f else 'solid'; s=slice(off[f],off[f]+len(a['p'])); off[f]=s.stop; groups.setdefault((a['z'],a['m'],tuple(a['t'])),[]).append((a,light(*[bk[p][k][s] for p in('lampD','lampI','other','ao')],a['z'])))
-    # door linings are needed from both rooms, whichever one is drawn
-    for d in DOORS:
-        if d[0]=='D7': continue
-        za,zb=d[5],d[6]; a=next(a for a in parts if a['z']==za and a['m']=='@trim' and a['prop']<0); ci,li=(0,2) if d[1]=='x' else (2,0); q=a['p']; sel=(abs(q[:,ci]-d[2])<=T+.002)&(abs(q[:,li]-d[3])<=DW/2+.021)&(q[:,1]>=d[4]-.01)&(q[:,1]<=d[4]+DH+.021); tr=a['i'][sel[a['i']].all(1)]; us,inv=np.unique(tr,return_inverse=True); assert len(us)>20,(d[0],len(us)); pt=dict(z=zb,m=a['m'],p=q[us],n=a['n'][us],u=a['u'][us],i=inv.reshape(-1,3),prop=-1,t=a['t']); groups.setdefault((zb,a['m'],tuple(a['t'])),[]).append((pt,light(*borrow(pt['p'],pt['n'],Z[zb]),zb)))
+    for k,a in enumerate(parts): groups.setdefault((a['z'],a['m'],tuple(a['t']),a.get('mv')),[]).append((a,light(*[E_[k][p] if a.get('fix') else bk[p]['solid'][SL[k]] for p in('lampD','lampI','other','ao')],a['z'])))
     # thickness of the floor around the stairwell
     x0,x1,z0,z1=HOLE1[:4]; y0,y1=2.735,3.012; e=.003; P=[];N_=[];U=[];I=[]
     for A_,B_,nn in(((x0+e,z0),(x0+e,z1),(1,0)),((x1-e,z0),(x1-e,z1),(-1,0)),((x0,z0+e),(x1,z0+e),(0,1)),((x0,z1-e),(x1,z1-e),(0,-1))):
@@ -86,11 +87,11 @@ if __name__=='__main__':
             for y in(y0,y1): P.append((x,y,zz)); N_.append((nn[0],0,nn[1])); U.append((y*1.0,ln*f))
         for j in range(k):
             a,b,c_,d_=c+2*j,c+2*j+1,c+2*j+2,c+2*j+3; q=np.array(P); nr=np.cross(q[b]-q[a],q[c_]-q[a]); I+=[(a,b,c_),(b,d_,c_)] if nr@np.array((nn[0],0,nn[1]))>0 else [(a,c_,b),(b,c_,d_)]
-    pt=dict(z='H',m='@trim',p=np.array(P,np.float32),n=np.array(N_,np.float32),u=np.array(U,np.float32),i=np.array(I),prop=-1,t=(1,1,1)); ky=next(k for k in groups if k[0]=='H' and k[1]=='@trim'); groups[ky].append((pt,light(*borrow(pt['p'],pt['n'],Z['H']),'H')))
-    for (z,m,t),L in groups.items():
+    pt=dict(z='H',m='@trim',p=np.array(P,np.float32),n=np.array(N_,np.float32),u=np.array(U,np.float32),i=np.array(I),prop=-1,t=(1,1,1)); ky=next(k for k in groups if k[0]=='H' and k[1]=='@trim' and k[3] is None); groups[ky].append((pt,light(*borrow(pt['p'],pt['n'],Z['H']),'H')))
+    for (z,m,t,mv),L in groups.items():
         material(m); c=0;I=[]
         for a,_ in L: I.append(a['i']+c);c+=len(a['p'])
-        l=np.concatenate([x[1] for x in L]); W['stat'].append(dict(z=Z[z],m=m,t=t,**mesh(B,*[np.concatenate([x[0][k] for x in L]) for k in 'pnu'],np.concatenate(I),l=l)))
+        l=np.concatenate([x[1] for x in L]); W['stat'].append(dict(z=Z[z],m=m,t=t,**({} if mv is None else {'mv':mv}),**mesh(B,*[np.concatenate([x[0][k] for x in L]) for k in 'pnu'],np.concatenate(I),l=l)))
     for (z,m),(p,n,u,l,i) in H['pan'].items(): material('@'+m); W['pan'].append(dict(z=Z[z],m='@'+m,t=(1,1,1),**mesh(B,p,n,u,i,lm=np.round(np.clip(l,0,1)*65535).astype('<u2'))))
     # lightmaps
     os.makedirs(O+'lm',exist_ok=True); lmb=0; W['lm']=[]; W['avg']=[]
@@ -122,6 +123,9 @@ if __name__=='__main__':
             if len(t)==0: continue
             material(f'{n}|{mn}'); us,inv=np.unique(t,return_inverse=True); L.append(dict(m=f'{n}|{mn}',**mesh(B,d['p'][us],d['n'][us],d['u'][us],inv.reshape(-1,3))))
         W['dyn'][n]=L
+    # glass of the television, taken from the model itself so that it fits exactly
+    d=np.load(S+'props/Television_01.npz'); a=next(a for a in LP if a[0]=='Television_01'); c=d['p'][d['i']].mean(1); nn=np.cross(d['p'][d['i'][:,1]]-d['p'][d['i'][:,0]],d['p'][d['i'][:,2]]-d['p'][d['i'][:,0]]); nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-12)
+    t=d['i'][(nn[:,2]>.9)&(c[:,2]>.166)&(c[:,2]<.1935)&(c[:,0]>-.257)&(c[:,0]<.126)&(c[:,1]>.114)&(c[:,1]<.404)]; us,inv=np.unique(t,return_inverse=True); q=d['p'][us]; uv=np.c_[(q[:,0]+.257)/.383,(q[:,1]-.114)/.29]; p_,n_=xf(q+d['n'][us]*.0015,d['n'][us],a[5],a[6],(a[2],a[3],a[4]),a[8]); W['dyn']['tvscreen']=[dict(m=next(k for k in mats if k.startswith('Television_01|')),**mesh(B,p_,n_,uv,inv.reshape(-1,3)))]; print('tv glass',len(t),p_.min(0).round(3),p_.max(0).round(3))
     # the grandmother
     g=pickle.load(open(S+'granny.pkl','rb')); bones=g['bones']; bn=[b['n'] for b in bones]; f=lambda p:(p-[0,g['ground'],0])*.1; G=dict(bones=[dict(n=b['n'],p=(int(b['p']) if isinstance(b['p'],(int,np.integer)) else bn.index(b['p']) if b['p'] in bn else -1),h=f(b['h']).round(5).tolist(),t=f(b['t']).round(5).tolist()) for b in bones],subs=[])
     pel=bn.index('pelvis')
@@ -134,7 +138,7 @@ if __name__=='__main__':
         G['subs'].append(dict(name=s['name'],m='g_'+s['name'],**mesh(B,f(s['pos']),s['nor'],s['uv']*[1,-1]+[0,1],s['idx'],j=j.astype('u1'),w=w8.astype('u1'),**k)))
     W['granny']=G; W['mats']=mats; W['rng']=RNG
     import layout as Lx
-    W['plan']=dict(rect={Z[z]:r for z,r in RECT.items()},names=ZN,doors=[[d[0],d[1],d[2],d[3],d[4],Z[d[5]],Z[d[6]],d[7],d[8]] for d in DOORS],windows=[[Z[w[0]],*w[1:]] for w in WINDOWS],lamps={Z[z]:v for z,v in LAMPS.items()},sec={Z[z]:v for z,v in SEC.items()},spots=[[s[0],Z[s[1]],*s[2:]] for s in SPOTS],hides=[[h[0],Z[h[1]],*h[2:]] for h in HIDES],patrol=[[Z[p[0]],*p[1:]] for p in PATROL],spawns=[[Z[p[0]],*p[1:]] for p in SPAWNS],creaks=CREAKS,chute=CHUTE,front=FRONT,gdoor=GDOOR,stairs=STAIRS,hole=HOLE1,T=Lx.T,SX=SX,DW=DW,DH=DH,WW=WW,WH=WH,WS=WS,cols=[[Z[c[0]],*[round(float(x),3) for x in c[1:7]],LP[c[7]][0]] for c in cols])
+    W['plan']=dict(rect={Z[z]:r for z,r in RECT.items()},names=ZN,doors=[[d[0],d[1],d[2],d[3],d[4],Z[d[5]],Z[d[6]],d[7],d[8]] for d in DOORS],windows=[[Z[w[0]],*w[1:]] for w in WINDOWS],lamps={Z[z]:v for z,v in LAMPS.items()},sec={Z[z]:v for z,v in SEC.items()},spots=[[s[0],Z[s[1]],*s[2:]] for s in SPOTS],hides=[[h[0],Z[h[1]],*h[2:]] for h in HIDES],patrol=[[Z[p[0]],*p[1:]] for p in PATROL],spawns=[[Z[p[0]],*p[1:]] for p in SPAWNS],creaks=CREAKS,chute=CHUTE,front=FRONT,gdoor=GDOOR,stairs=STAIRS,hole=HOLE1,mv=[dict(z=Z[q['z']],kind=q['kind'],amt=round(float(q['amt']),3),name=q['name'],rot=q['rot'],room=np.round(q['room'],2).tolist(),**{k:np.round(q[k],4).tolist() for k in('piv','spot','front')}) for q in mvs],T=Lx.T,SX=SX,DW=DW,DH=DH,WW=WW,WH=WH,WS=WS,cols=[[Z[c[0]],*[round(float(x),3) for x in c[1:7]],LP[c[7]][0]] for c in cols])
     open(O+'world.bin','wb').write(B.b); W['sheets'],tb=sheets(); W['bytes']=len(B.b)+tb+lmb; json.dump(W,open(O+'world.json','w'),separators=(',',':'))
     ix={};SN=Bin()
     for p in sorted(glob.glob(ROOT+'game/snd/*.mp3')): d=np.frombuffer(open(p,'rb').read(),'u1'); ix[os.path.basename(p)[:-4]]=[SN.add(d),len(d)]

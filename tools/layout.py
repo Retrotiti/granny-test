@@ -12,7 +12,7 @@ WINDOWS=[('S','z',Z1,6.4,Y0,0),('S','x',X1,6.7,Y0,2),('K','x',X1,2.2,Y0,0),('B',
 # lamps: zone, light position, drop of the fixture from ceiling, model, scale, colour
 LAMPS={'B':(6.1,Y1C-.62,6.7),'L':(2.25,Y1C-.62,3.9),'G':(6.3,Y1C-.62,2.5),'H':(2.25,YC-.62,4.9),'S':(6.4,YC-.66,6.7),'K':(6.3,YC-.62,2.35),'A':(4.0,YBC-.75,4.3)}
 GROUPS=[('B','H'),('L','S','A'),('G','K')]
-SEC={'B':(7.45,Y1+1.06,4.85,.03),'S':(5.6,Y0+.42,4.72,.12),'A':(2.15,YB+.55,1.15,.10),'G':(8.05,Y1+1.62,4.0,.03)}   # lamp on nightstand, hearth, stove, candles
+SEC={'K':(5.84,Y0+.985,.565,.05),'B':(7.45,Y1+1.06,4.85,.03),'S':(5.6,Y0+.42,4.72,.12),'A':(2.15,YB+1.02,.75,.13),'G':(8.05,Y1+1.62,4.0,.03)}   # lamp on nightstand, hearth, stove, candles
 # props: model, zone, x,y,z, rotY deg, scale, collider ('b' box / None), extra
 P=[
 # start bedroom
@@ -34,7 +34,7 @@ P=[
 ('fancy_picture_frame_02','S',5.65,Y0+1.95,ZM+T+.005,0,1.1,None,{}),('hanging_picture_frame_03','S',3.475,Y0+1.6,8.2,90,1.1,None,{}),
 # kitchen
 ('electric_stove','K',5.95,Y0,.42,0,1.1,'b',{}),('painted_wooden_cabinet','K',6.95,Y0,.40,0,.95,'b',{}),('painted_wooden_cabinet_02','K',4.15,Y0,3.96,180,.98,'b',{}),('dining_table','K',6.35,Y0,2.72,0,.92,'b',{}),
-('painted_wooden_chair_01','K',5.55,Y0,3.78,175,1,'b',{}),('painted_wooden_chair_01','K',7.1,Y0,1.72,10,1,'b',{}),('painted_wooden_chair_01','K',4.85,Y0,2.5,80,1,'b',{}),('brass_pot_01','K',7.2,Y0+1.125,.42,0,1,None,{}),('pot_enamel_01','K',5.85,Y0+.955,.55,30,1,None,{}),
+('painted_wooden_chair_01','K',5.55,Y0,3.78,175,1,'b',{}),('painted_wooden_chair_01','K',7.1,Y0,1.72,10,1,'b',{}),('painted_wooden_chair_01','K',4.85,Y0,2.5,80,1,'b',{}),('brass_pot_01','K',7.2,Y0+1.125,.42,0,1,None,{}),('pot_enamel_01','K',5.84,Y0+.999,.565,30,1,None,{}),
 ('vintage_electric_kettle','K',6.68,Y0+1.125,.4,40,.9,None,{}),('tea_set_01','K',6.3,Y0+.80,2.65,15,.8,None,{}),('brass_pan_01','K',8.1,Y0+1.72,.10,0,1,None,{'hang':1}),('wooden_bucket_01','K',9.0,Y0,3.9,0,1,'b',{}),
 # garage
 ('covered_car','A',6.7,YB,5.85,0,1,'b',{}),('barrel_stove','A',2.15,YB,.75,0,1,'b',{}),('worn_metal_rack','A',9.0,YB,3.6,-90,1,'b',{}),('steel_frame_shelves_03','A',1.58,YB,3.6,90,.85,'b',{}),('metal_tool_chest','A',3.9,YB+.34,8.55,180,1,None,{}),('wooden_crate_01','A',3.9,YB,8.55,180,1,'b',{}),
@@ -43,7 +43,7 @@ P=[
 ]
 # places where things can be found: id, zone, x,y,z, label
 SPOTS=[('s0','B',8.9,Y1+.02,8.3,'valise'),('s1','B',7.6,Y1+.02,5.9,'pied du lit'),('s2','L',.42,Y1+.82,7.45,'console'),('s3','L',.5,Y1+.02,.55,'coin du palier'),('s4','G',7.62,Y1+1.16,4.0,'commode'),('s5','G',6.2,Y1+.02,.5,'côté du lit'),('s6','G',4.05,Y1+.47,3.85,'chaise'),
-('s7','H',3.05,Y0+.87,5.25,'console'),('s8','H',.55,Y0+.36,8.5,'caisse'),('s9','S',5.65,Y0+.39,6.05,'table basse'),('s10','S',9.0,Y0+.02,5.2,'coin du salon'),('s11','S',4.2,Y0+.02,7.9,'pied de la bibliothèque'),('s12','K',6.9,Y0+.82,2.95,'table'),('s13','K',8.7,Y0+.93,.45,'évier'),('s14','K',4.15,Y0+1.06,3.85,'vaisselier'),
+('s7','H',3.05,Y0+.87,5.25,'console'),('s8','H',.55,Y0+.36,8.5,'caisse'),('s9','S',5.65,Y0+.39,6.05,'table basse'),('s10','S',9.0,Y0+.02,5.2,'coin du salon'),('s11','S',4.2,Y0+.02,7.9,'pied de la bibliothèque'),('s12','K',6.9,Y0+.82,2.95,'table'),('s13','K',9.02,Y0+.925,.38,'évier'),('s14','K',4.15,Y0+1.06,3.85,'vaisselier'),
 ('s15','A',3.35,YB+.47,.95,'caisse'),('s16','A',1.6,YB+1.0,3.3,'étagère'),('s17','A',8.95,YB+.95,3.5,'étagère'),('s18','A',4.6,YB+.02,7.9,'sol du garage'),('s19','A',6.6,YB+.4,.6,'carton')]
 # hiding places: id, zone, label, stand point, eye position, look yaw (deg, 0 = north)
 HIDES=[('h1','B','Sous le lit',(7.55,Y1,5.9),(8.35,Y1+.17,5.5),75),('h2','B',"Dans l'armoire",(4.62,Y1,7.55),(4.62,Y1+1.45,8.3),0),('h3','L','Dans le coffre',(2.1,Y1,1.25),(2.1,Y1+.62,.5),180),('h4','G','Sous le lit de Mamie',(6.45,Y1,1.5),(7.3,Y1+.2,1.5),90),
@@ -57,3 +57,15 @@ FRONT=dict(x=2.35,z=Z1,w=1.05,h=2.12); GDOOR=dict(x=6.7,z=Z1,w=3.2,h=2.2)
 # lamp fixtures: model, zone, x,y,z, rot, scale
 FIX=[('Chandelier_02','G',6.3,Y1C-.88,2.5,0,.96),('Chandelier_03','H',2.25,YC,4.9,0,.72),('Chandelier_01','S',6.4,YC,6.7,0,1.0),('caged_hanging_light','K',6.3,YC,2.35,0,.86),('hanging_industrial_lamp','A',4.0,YBC+.02,4.3,0,.62)]
 BULBS=[('B',6.1,Y1C,6.7),('L',2.25,Y1C,3.9)]
+# furniture that opens. model: {part of the model: (kind, how far, what can fit inside, name)}
+# slide = drawer (metres), turn = door (degrees around its hinge), tip = lid or oven door (degrees around its lower or back edge)
+MOVE={'painted_wooden_nightstand':{'painted_wooden_nightstand_drawer':('slide',.25,'s','tiroir')},
+'GothicCommode_01':{'GothicCommode_01_door01':('slide',.34,'m','tiroir'),'GothicCommode_01_door02':('slide',.34,'m','tiroir'),'GothicCommode_01_door03':('slide',.34,'m','tiroir')},
+'vintage_cabinet_01':{'vintage_cabinet_01_door_05':('turn',-105,'l','placard'),'vintage_cabinet_01_door_06':('turn',-105,'l','placard'),'vintage_cabinet_01_door_07':('turn',105,'l','placard'),'vintage_cabinet_01_door_02':('turn',105,'l','placard'),'vintage_cabinet_01_door_01':('turn',-100,'s','vitrine'),'vintage_cabinet_01_door_03':('turn',100,'s','vitrine'),'vintage_cabinet_01_door_04':('turn',100,'s','vitrine')},
+'painted_wooden_cabinet':{'painted_wooden_cabinet_drawer_01':('slide',.26,'s','tiroir'),'painted_wooden_cabinet_drawer_02':('slide',.26,'s','tiroir'),'painted_wooden_cabinet_door_01':('turn',-105,'l','placard'),'painted_wooden_cabinet_door_02':('turn',105,'l','placard')},
+'painted_wooden_cabinet_02':{'painted_wooden_cabinet_02_drawer':('slide',.28,'m','tiroir'),'painted_wooden_cabinet_02_door':('turn',105,'l','placard')},
+'steel_frame_shelves_03':{'steel_frame_shelves_03_drawer_01':('slide',.40,'m','tiroir'),'steel_frame_shelves_03_drawer_02':('slide',.40,'m','tiroir'),'steel_frame_shelves_03_drawer_03':('slide',.40,'m','tiroir')},
+'metal_tool_chest':{'metal_tool_chest_lid':('tip',-98,'m','coffre à outils')},
+'electric_stove':{'door_top':('tip',82,'s','four'),'handle_bottom_attachment':('tip',80,'s','four')}}
+CLOSED={'metal_tool_chest_lid':90}; PUSH={'painted_wooden_cabinet_drawer_01':.057}   # parts modelled open: turn needed to close them
+DROP=('metal_tool_chest_hinge_chest','metal_tool_chest_hinge_lid','hinge_bottom','hinge_top')   # little arms that would stay in the air
