@@ -15,7 +15,7 @@ Puis ouvrir `http://localhost:8123` dans Chrome. Le micro ne marche que sur `loc
 
 Le dépôt est prêt pour GitHub Pages : dans *Settings → Pages*, choisir la branche `main` et le dossier `/ (root)`, puis *Save*. Ouvrir ensuite l'adresse donnée dans Chrome, menu ⋮, *Ajouter à l'écran d'accueil*. Le jeu s'ouvre alors sans aucune barre.
 
-À la première ouverture, `game/sw.js` range tout le jeu dans le téléphone (environ 55 Mo) : ensuite, il marche sans internet. **Après chaque changement dans `game/`, lancer `python tools/offline.py`** avant d'enregistrer, sinon les téléphones ne reçoivent pas la mise à jour.
+À la première ouverture, `game/sw.js` range tout le jeu dans le téléphone (environ 75 Mo) : ensuite, il marche sans internet. **Après chaque changement dans `game/`, lancer `python tools/offline.py`** avant d'enregistrer, sinon les téléphones ne reçoivent pas la mise à jour.
 
 ## Ce qu'il y a ici
 

@@ -10,7 +10,7 @@ async function grab(u, kind, onp) {
   const o = new Uint8Array(n); let p = 0; for (const c of ch) { o.set(c, p); p += c.length; } return o.buffer;
 }
 const tmpV = new T.Vector3();
-export const QUAL = { leger: { dpr: 1.0, tex: [.5, .5, .5], cube: 256, lc: 192, ms: 0 }, normal: { dpr: 1.5, tex: [.8, .7, .5], cube: 512, lc: 320, ms: 4 }, beau: { dpr: 2.1, tex: [1, .8, .6], cube: 768, lc: 448, ms: 4 } };
+export const QUAL = { leger: { dpr: 1.0, tex: [.5, .5, .5], cube: 256, lc: 192, ms: 0 }, normal: { dpr: 1.5, tex: [.75, .65, .5], cube: 512, lc: 320, ms: 4 }, beau: { dpr: 2.1, tex: [.88, .72, .5], cube: 768, lc: 448, ms: 4 } };
 
 export class Engine {
   constructor(canvas, quality) {
