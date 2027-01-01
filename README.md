@@ -11,6 +11,10 @@ python3 -m http.server 8123
 
 Puis ouvrir `http://localhost:8123` dans Chrome. Le micro ne marche que sur `localhost` ou sur une adresse en `https`.
 
+### Comme une vraie application, en plein écran
+
+Le dépôt est prêt pour GitHub Pages : dans *Settings → Pages*, choisir la branche `main` et le dossier `/ (root)`, puis *Save*. Ouvrir ensuite l'adresse donnée dans Chrome, menu ⋮, *Ajouter à l'écran d'accueil*. Le jeu s'ouvre alors sans aucune barre.
+
 ## Ce qu'il y a ici
 
 | Dossier | Contenu |
@@ -58,6 +62,7 @@ node tests/stable.mjs          # la lumière ne bouge pas quand on se déplace
 node tests/flow.mjs catch 4    # captures, à partir du jour 4
 node tests/flow.mjs mic        # micro
 node tests/music.mjs           # musiques : entrée, menu, maison, poursuite, capture
+node tests/layout.mjs          # aucun bouton n'en touche un autre, sur huit tailles d'écran
 node tests/pace.mjs            # rythme des images sur des téléphones simulés
 node tests/speed.mjs 8123      # travail demandé au téléphone par image
 node tests/bot.mjs normal      # partie jouée au hasard
