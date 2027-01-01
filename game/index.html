@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mamie t'entend</title>
+<meta name="claude:search" content="Jeu d'horreur 3D sur téléphone : s'échapper en cinq jours de la maison d'une grand-mère à la lanterne, qui entend les vrais bruits par le micro.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d0c">
+<style>
+@font-face{font-family:Fell;src:url(font/im-fell-dw-pica-latin-400-normal.woff2) format("woff2");font-display:block}
+@font-face{font-family:Fell;font-style:italic;src:url(font/im-fell-dw-pica-latin-400-italic.woff2) format("woff2");font-display:block}
+@font-face{font-family:Aleg;font-weight:400;src:url(font/alegreya-sans-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Aleg;font-weight:500;src:url(font/alegreya-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Aleg;font-weight:700;src:url(font/alegreya-sans-latin-700-normal.woff2) format("woff2")}
+:root{--ink:#0b0d0c;--bone:#ddd5bd;--moss:#8f9c86;--blood:#8d2a22;--paper:#cfc5a6;color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:var(--bone);font:500 17px/1.35 Aleg,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:2px solid var(--bone);outline-offset:3px}
+.screen{position:fixed;inset:0;display:none;padding:max(18px,env(safe-area-inset-top)) max(26px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(30px,env(safe-area-inset-left))}
+.screen.on{display:flex}
+h1,h2{font-family:Fell,Georgia,serif;font-weight:400;line-height:.98;letter-spacing:-.01em;text-wrap:balance}
+.cta{min-height:52px;padding:0 30px;background:var(--paper);color:#17130d;font:400 24px/1 Fell,Georgia,serif;border-radius:2px;box-shadow:0 1px 0 #fff3 inset,0 10px 30px #000a}
+.cta:active{transform:translateY(1px);background:#b9ae8d}.cta:disabled{opacity:.6}
+.lnk{min-height:48px;padding:0 14px;color:var(--bone);text-decoration:underline;text-decoration-color:#8f9c8699;text-underline-offset:5px}
+/* loading */
+#load{align-items:flex-end;background:var(--ink)}#load div{width:min(420px,70vw)}#load h1{font-size:44px;margin-bottom:16px}#track{height:2px;background:#8f9c8640}#bar{height:2px;background:var(--bone);transform:scaleX(0);transform-origin:left;transition:transform .25s}#loadT{margin-top:10px;color:var(--moss)}
+/* title */
+#title{flex-direction:column;justify-content:space-between;background:linear-gradient(90deg,#0b0d0cd9 0,#0b0d0c8c 34%,#0b0d0c00 62%),linear-gradient(0deg,#0b0d0cb3 0,#0b0d0c00 40%)}
+#title h1{font-size:clamp(46px,16.5vh,76px)}#title h1 i{color:#c7bf9f}
+#title .sub{margin-top:8px;max-width:21em;color:#c3c3ad}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 4px}
+.seg{display:flex;flex-wrap:wrap;gap:2px;margin-left:-12px}
+.seg button{min-height:46px;padding:0 12px;color:#a9ad98;border-bottom:2px solid transparent}
+.seg button[aria-pressed=true]{color:var(--bone);border-bottom-color:var(--blood);font-weight:700}
+#levTxt{min-height:1.4em;color:#b9baa5}
+.sw{display:inline-flex;align-items:center;gap:10px;min-height:48px;text-align:left}.sw i{flex:none;width:40px;height:22px;border-radius:12px;background:#8f9c8638;position:relative;transition:background .2s}.sw i::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#a9ad98;transition:transform .2s,background .2s}.sw[aria-checked=true] i{background:var(--blood)}.sw[aria-checked=true] i::after{transform:translateX(18px);background:var(--bone)}
+#title .bot{display:flex;gap:10px;align-items:center}
+/* sheets */
+#opts{position:fixed;inset:0;display:none;z-index:30;background:#0b0d0c;overflow:auto;touch-action:pan-y;padding:20px max(28px,env(safe-area-inset-right)) 24px max(30px,env(safe-area-inset-left))}#opts.on{display:block}
+#opts h2{font-size:32px}#opts .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:18px 44px;margin-top:14px;max-width:860px}#opts .top{display:flex;justify-content:space-between;align-items:center;max-width:860px}
+#opts p{color:#b9baa5;font-size:16px}#opts label{display:block;color:#c3c3ad}#opts input[type=text]{width:100%;height:46px;padding:0 12px;margin-top:4px;background:#8f9c861f;border:1px solid #8f9c8666;border-radius:2px;font-size:18px;user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;height:40px;accent-color:#a8463c}
+/* pass, pause, end */
+#pass,#end,#pause{flex-direction:column;justify-content:center;gap:12px;background:var(--ink)}#end{background:linear-gradient(90deg,#0b0d0ce6 0,#0b0d0ca6 42%,#0b0d0c26 78%)}#pause{background:#0b0d0ce0}
+#pass h2,#end h2,#pause h2{font-size:clamp(40px,15vh,68px)}#pass p,#end p{max-width:31em;color:#c3c3ad;font-size:18px}#passDay{color:var(--moss)!important}#pass .cta,#end .cta,#pause .cta{align-self:flex-start;margin-top:10px}
+/* in game */
+#play{padding:0}#stickzone{position:absolute;left:0;top:18%;bottom:0;width:42%;touch-action:none}#lookzone{position:absolute;right:0;top:0;bottom:0;width:58%;touch-action:none}
+#stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;border:1.5px solid #ddd5bd40;opacity:0;transition:opacity .15s;pointer-events:none}#stick.on{opacity:1}#nub{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:#ddd5bd45}
+#dot{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#ddd5bd66;pointer-events:none;transition:transform .15s,background .15s}#dot.on{background:#f3ecd6;transform:scale(1.9)}
+.b{position:absolute;display:grid;place-items:center;border-radius:50%;width:62px;height:62px;background:#0b0d0c70;border:1.5px solid #ddd5bd59;color:var(--bone)}.b svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.b:active,.b.act{background:#ddd5bd40}
+#bCrouch{right:calc(24px + env(safe-area-inset-right));bottom:22px}#bThrow,#bShoot,#bTorch{display:none}#bThrow.on,#bShoot.on,#bTorch.on{display:grid}#bThrow{right:calc(100px + env(safe-area-inset-right));bottom:22px}#bShoot{right:calc(24px + env(safe-area-inset-right));bottom:170px;border-color:#c2564a}#bTorch{right:calc(24px + env(safe-area-inset-right));bottom:96px}
+#bPause{right:calc(18px + env(safe-area-inset-right));top:14px;width:46px;height:46px;border-color:#ddd5bd2e}
+#bUse{position:absolute;left:50%;top:60%;transform:translateX(-50%);min-height:50px;max-width:46vw;padding:0 22px;background:#0b0d0cb8;border:1.5px solid #ddd5bd8c;border-radius:3px;font-weight:700;font-size:18px;visibility:hidden}#bUse.on{visibility:visible}#bUse:active{background:#ddd5bd50}
+#bOut{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);min-height:50px;padding:0 26px;background:#0b0d0cb8;border:1.5px solid #ddd5bd8c;border-radius:3px;font-weight:700;visibility:hidden}#bOut.on{visibility:visible}
+#tl{position:absolute;left:calc(20px + env(safe-area-inset-left));top:14px;display:flex;align-items:center;gap:14px;pointer-events:none;text-shadow:0 1px 3px #000}#tl b{font:400 21px/1 Fell,serif}#who{color:#b9baa5}
+#ear{--n:0;position:relative;width:40px;height:40px}#ear svg{position:absolute;inset:8px;width:24px;height:24px;fill:none;stroke:#b9baa5;stroke-width:1.8;stroke-linecap:round}#ear::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ddd5bd calc(var(--n)*360deg),#ddd5bd26 0);-webkit-mask:radial-gradient(closest-side,#0000 86%,#000 88%);mask:radial-gradient(closest-side,#0000 86%,#000 88%)}#ear.hot::before{background:conic-gradient(#e0503f calc(var(--n)*360deg),#e0503f66 0)}#ear.hot svg{stroke:#f0796a}#ear i{display:none;position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:#8fb08a}#ear.mic i{display:block}
+#dark{opacity:0;transition:opacity .4s;color:#b9baa5;font-size:16px}#dark.on{opacity:1}#pile{display:none;width:58px;height:8px;border:1px solid #b9baa5;border-radius:2px;padding:1px}#pile.on{display:block}#pile::before{content:"";display:block;height:100%;width:calc(var(--p)*100%);background:#ddd5bd}
+#held{position:absolute;right:calc(176px + env(safe-area-inset-right));bottom:42px;color:#c3c3ad;text-shadow:0 1px 3px #000;pointer-events:none}
+#msg{position:fixed;left:50%;top:15%;transform:translateX(-50%);max-width:66vw;text-align:center;font-size:20px;text-shadow:0 1px 4px #000,0 0 14px #000;opacity:0;transition:opacity .35s;pointer-events:none;z-index:5}#msg.on{opacity:1}#msg.her{font:italic 400 25px/1.15 Fell,serif;color:#eadfbd}
+body.hid #bCrouch,body.hid #stick,body.cine .b,body.cine #bUse,body.cine #bOut,body.cine #tl,body.cine #dot,body.cine #held{visibility:hidden}
+#toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);max-width:80vw;padding:12px 20px;background:#1b201d;border-left:3px solid var(--blood);opacity:0;transition:.3s;pointer-events:none;z-index:40}#toast.on{opacity:1;transform:translate(-50%,0)}
+#turn{display:none;position:fixed;inset:0;z-index:50;background:var(--ink);padding:40px 30px;flex-direction:column;justify-content:center;gap:14px}#turn h2{font-size:40px}#turn p{color:#c3c3ad}@media (orientation:portrait) and (pointer:coarse){#turn{display:flex}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="screen on" id="load"><div><h1>Mamie t'entend</h1><div id="track"><div id="bar"></div></div><p id="loadT">Ouverture de la maison</p></div></div>
+<main class="screen" id="title">
+  <div><h1>Mamie<br><i>t'entend</i></h1><p class="sub">Cinq jours pour sortir de sa maison. Parle trop fort, et elle arrive.</p></div>
+  <div>
+    <div class="seg" role="group" aria-label="Difficulté"><button data-level="entrainement">Visite</button><button data-level="facile">Facile</button><button data-level="normal">Normal</button><button data-level="difficile">Difficile</button><button data-level="extreme">Extrême</button></div>
+    <p id="levTxt"></p>
+    <div class="bot"><button class="cta" id="bPlay">Entrer</button><button class="sw" id="night" role="switch"><i></i><span>Nuit noire</span></button><button class="lnk" id="bOpt">Réglages</button></div>
+  </div>
+</main>
+<section class="screen" id="play">
+  <div id="stickzone"></div><div id="lookzone"></div><div id="stick"><div id="nub"></div></div><div id="dot"></div>
+  <div id="tl"><div id="ear"><svg viewBox="0 0 24 24"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg><i></i></div><b id="day"></b><span id="who"></span><span id="pile"></span><span id="dark">dans le noir</span></div>
+  <button id="bUse"><span id="useT"></span></button><button id="bOut">Sortir de la cachette</button><span id="held"></span>
+  <button class="b" id="bCrouch" aria-label="S'accroupir"><svg viewBox="0 0 24 24"><circle cx="12" cy="6.4" r="2.5"/><path d="M12 9.5v4.2M12 13.7l-5 1.2 1.6 5M12 13.7l5 1.2-1.6 5"/></svg></button>
+  <button class="b" id="bThrow" aria-label="Lancer l'objet"><svg viewBox="0 0 24 24"><path d="M4 17C7 8.5 13 6 19 8.2M19 8.2l-3.8-3M19 8.2l-3.6 3.2"/><circle cx="5" cy="19" r="1.6"/></svg></button>
+  <button class="b" id="bShoot" aria-label="Tirer"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><path d="M12 2.5v5M12 16.5v5M2.5 12h5M16.5 12h5"/></svg></button>
+  <button class="b" id="bTorch" aria-label="Lampe torche"><svg viewBox="0 0 24 24"><path d="M8 3h8l-1.6 5.5v11a1.5 1.5 0 0 1-1.5 1.5h-1.8a1.5 1.5 0 0 1-1.5-1.5v-11zM8.8 6h6.4M12 11.5v2"/></svg></button>
+  <button class="b" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button>
+</section>
+<section class="screen" id="pass"><p id="passDay"></p><h2>À toi, <span id="passName"></span></h2><p id="passTxt"></p><button class="cta" id="bReady">J'ouvre les yeux</button></section>
+<section class="screen" id="pause"><h2>Elle attend</h2><button class="cta" id="bResume">Reprendre</button><div class="row"><button class="lnk" id="bOpt2">Réglages</button><button class="lnk" id="bQuit">Quitter la partie</button></div></section>
+<section class="screen" id="end"><h2 id="endT"></h2><p id="endTxt"></p><p id="endS"></p><button class="cta" id="bAgain">Recommencer</button></section>
+<section id="opts" aria-label="Réglages"><div class="top"><h2>Réglages</h2><button class="lnk" id="bOptX">Fermer</button></div><div class="g">
+  <div><button class="sw" id="mic" role="switch"><i></i><span>Mamie écoute le micro</span></button><p id="micTxt"></p><label>Sensibilité du micro<input type="range" id="sens" min="0.5" max="1.8" step="0.1"></label></div>
+  <div><label>Premier joueur<input type="text" id="n1" maxlength="14" autocomplete="off"></label><label style="margin-top:10px">Deuxième joueur<input type="text" id="n2" maxlength="14" autocomplete="off"></label></div>
+  <div><p>Qualité de l'image</p><div class="seg" role="group" aria-label="Qualité"><button data-q="leger">Légère</button><button data-q="normal">Normale</button><button data-q="beau">Belle</button></div><label style="margin-top:10px">Luminosité<input type="range" id="lum" min="0.6" max="2" step="0.05"></label></div>
+  <div><label>Volume<input type="range" id="vol" min="0" max="1.3" step="0.05"></label><label>Vitesse du regard<input type="range" id="look" min="0.4" max="2" step="0.1"></label></div>
+  <p>Sons et décors libres de droits (CC0 : Poly Haven, MakeHuman, OpenGameArt). Voix française : SIWIS (CC BY 4.0). Moteur : three.js (MIT). Polices : IM Fell, Alegreya Sans (OFL).</p>
+</div></section>
+<div id="msg" role="status"></div><div id="toast" role="status"></div>
+<div id="turn"><h2>Tourne ton téléphone</h2><p>Le jeu se joue à l'horizontale, avec les deux pouces.</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
