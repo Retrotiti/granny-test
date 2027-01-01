@@ -1,7 +1,9 @@
 // Lighting shared by every surface: baked light per lamp + moving shadows + lantern + storm.
 // Settings shared by every surface. They travel once per picture in a single block instead of being sent again for each object.
 // [name, kind, count]: f = number, v3/v2/v4/i4 = vectors (count = list), v3f = vector followed by a number, m4 = matrix
-export const BLOCK = [['uTime', 'f'], ['uRng', 'f'], ['uDecay', 'f'], ['uMist', 'f'], ['uLampC', 'v3', 7], ['uLampP', 'v3', 7], ['uSecC', 'v3', 7], ['uSecP', 'v3', 7], ['uSecG', 'v3', 7], ['uAvg', 'v3', 7], ['uSlotP', 'v3', 4], ['uLanF', 'v3', 6], ['uAvg2', 'v2', 7], ['uSunC', 'v3f', 'uFlash'], ['uSunD', 'v3f'], ['uSkyC', 'v3f'], ['uLanC', 'v3f'], ['uLanP', 'v3f'], ['uAmb', 'v3f'], ['uTorC', 'v3f'], ['uTorP', 'v3f'], ['uTorD', 'v3f'], ['uSunMat', 'm4'], ['uTorMat', 'm4'], ['uDoor', 'v4', 8], ['uDoorB', 'v4', 8], ['uPortD', 'i4', 7], ['uPortZ', 'i4', 7], ['uSlot', 'i4', 0], ['uFace', 'i4', 0], ['uCamZ', 'i']];
+export const NZ = 14, ND = 18;   // rooms; doors, the last one being the stairwell
+export const ALLZ = Array.from({ length: NZ }, (_, i) => i);
+export const BLOCK = [['uTime', 'f'], ['uRng', 'f'], ['uDecay', 'f'], ['uMist', 'f'], ['uLampC', 'v3', NZ], ['uLampP', 'v3', NZ], ['uSecC', 'v3', NZ], ['uSecP', 'v3', NZ], ['uSecG', 'v3', NZ], ['uAvg', 'v3', NZ], ['uSlotP', 'v3', 4], ['uLanF', 'v3', 6], ['uAvg2', 'v2', NZ], ['uSunC', 'v3f', 'uFlash'], ['uSunD', 'v3f'], ['uSkyC', 'v3f'], ['uLanC', 'v3f'], ['uLanP', 'v3f'], ['uAmb', 'v3f'], ['uTorC', 'v3f'], ['uTorP', 'v3f'], ['uTorD', 'v3f'], ['uSunMat', 'm4'], ['uTorMat', 'm4'], ['uDoor', 'v4', ND], ['uDoorB', 'v4', ND], ['uPortD', 'i4', NZ * 2], ['uPortZ', 'i4', NZ * 2], ['uSlot', 'i4', 0], ['uFace', 'i4', 0], ['uCamZ', 'i']];
 const GLT = { f: 'float', v3: 'vec3', v2: 'vec2', v4: 'vec4', i4: 'ivec4', i: 'int', m4: 'mat4' };
 const block = 'layout(std140) uniform GB {\n' + BLOCK.map(([n, k, c]) => k === 'v3f' ? ` vec3 ${n}; float ${c || n + '_'};` : ` ${GLT[k]} ${n}${typeof c === 'number' && c > 0 ? `[${c}]` : ''};`).join('\n') + '\n};\n';
 export const HEAD = /* glsl */`
@@ -31,7 +33,7 @@ vec3 realtime(Sf s, int z){
   { vec3 L=uLanP-s.P; float d2=dot(L,L), d=sqrt(d2); L/=d; float w=clamp(1.-d2*d2/4000.,0.,1.); float nl=max(dot(s.N,L),0.); float at=w*w/(d2+.05+.55*exp(-d2*3.));
     if(uLanC.r>0.001&&d<8.){ float sh=nl>0.?lanSh(s.P+s.Ng*.02):0.; c+=uLanC*at*sh*(nl*dif+nl*spec(s,L,nl)); c+=uLanC*dif*.05*s.ao/(1.+d2); } }
   // doors
-  for(int i=0;i<4;i++){ int di=uPortD[z][i]; if(di<0) continue; int n=uPortZ[z][i]; vec3 lc=uLampC[n]; if(lc.r+lc.g<.001) continue; vec3 L=uLampP[n]-s.P; float d2=dot(L,L); vec3 l=L/sqrt(d2); float nl=dot(s.N,l); if(nl<=0.||dot(s.Ng,l)<=0.) continue; float v=portal(di,s.P,uLampP[n]); if(v>0.) c+=lc*v*lampSh(n,s.P+s.Ng*.02)/d2*nl*(dif+spec(s,l,nl)); }
+  for(int i=0;i<8;i++){ int di=uPortD[z*2+(i>>2)][i&3]; if(di<0) break; int n=uPortZ[z*2+(i>>2)][i&3]; vec3 lc=uLampC[n]; vec3 L=uLampP[n]-s.P; float d2=dot(L,L); vec3 l=L/sqrt(d2); float nl=dot(s.N,l); if(nl<=0.||dot(s.Ng,l)<=0.) continue; float v=portal(di,s.P,uLampP[n]); if(v>0.) c+=lc*v*lampSh(n,s.P+s.Ng*.02)/d2*nl*(dif+spec(s,l,nl)); }
   // torch
   if(uTorC.r>0.){ vec3 L=uTorP-s.P; float d2=dot(L,L); vec3 l=L/sqrt(d2); float nl=max(dot(s.N,l),0.); float a=dot(-l,uTorD); float cone=smoothstep(.86,.965,a)*(.55+.45*smoothstep(.975,.999,a))+.05*smoothstep(.6,.9,a); if(nl>0.&&cone>0.) c+=uTorC*cone/(d2+.25)*nl*(dif+spec(s,l,nl))*mapSh(uTorM,uTorMat,s.P+s.Ng*.015,.0006); }
   return c; }
@@ -41,22 +43,22 @@ vec3 mist(vec3 col, vec3 P, int z){ vec3 D=P-cameraPosition; float T=length(D); 
 `;
 const SURF = /* glsl */`
 uniform sampler2D tD, tN, tR; uniform vec3 uTint; uniform float uRf, uMetal, uHasN, uHasR, uEmi, uWet;
-in vec3 vP, vN; in vec2 vUv;
+in vec3 vP; centroid in vec3 vN; in vec2 vUv;
 vec3 nmap(vec3 N, vec3 P, vec2 uv, vec3 t){ vec3 a=dFdx(P),b=dFdy(P); vec2 c=dFdx(uv),d=dFdy(uv); vec3 p=cross(b,N),q=cross(N,a); vec3 T=p*c.x+q*d.x, B=p*c.y+q*d.y; float m=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-12)); return normalize(T*m*t.x+B*m*t.y+N*t.z); }
 Sf surf(){ Sf s; s.P=vP; s.V=normalize(cameraPosition-vP); s.Ng=normalize(vN); if(dot(s.Ng,s.V)<0.&&!gl_FrontFacing) s.Ng=-s.Ng; vec4 d=texture(tD,vUv); s.alb=pow(d.rgb,vec3(2.2))*uTint; vec3 r=uHasR>.5?texture(tR,vUv).rgb:vec3(1.,.65,0.); s.ao=r.r; s.rough=clamp(r.g*uRf,.24,1.); s.metal=uMetal>=0.?uMetal:r.b; s.N=s.Ng;
   if(uHasN>.5){ vec3 t=texture(tN,vUv).xyz*2.-1.; t.xy*=1.15; s.N=nmap(s.Ng,vP,vUv,t); } return s; }
 `;
 export const STATIC_V = (lm) => /* glsl */`
-in vec4 aL1, aL2; in vec2 aLm; out vec3 vP, vN; out vec2 vUv, vLm; out vec3 vL1, vL2;
+in vec4 aL1, aL2; in vec2 aLm; out vec3 vP; centroid out vec3 vN; out vec2 vUv, vLm; centroid out vec3 vL1, vL2;
 void main(){ vUv=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vN=mat3(modelMatrix)*normal; ${lm ? 'vLm=aLm; vL1=vec3(0.); vL2=vec3(0.);' : 'vLm=vec2(0.); vL1=aL1.rgb; vL2=aL2.rgb;'} gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 export const STATIC_F = (lm) => HEAD + SURF + /* glsl */`
-uniform sampler2D tL1, tL2; uniform int uZone; uniform float uHi; in vec2 vLm; in vec3 vL1, vL2; layout(location=0) out vec4 o;
+uniform sampler2D tL1, tL2; uniform int uZone; uniform float uHi; in vec2 vLm; centroid in vec3 vL1, vL2; layout(location=0) out vec4 o;
 void main(){ Sf s=surf();
   ${lm ? 'vec3 a=texture(tL1,vLm).rgb, b=texture(tL2,vLm).rgb;' : 'vec3 a=vL1,b=vL2;'} a*=a*uRng; b.xy*=b.xy*uRng;
   // the house rots a little more each day
   if(uDecay>0.){ vec2 q=abs(s.Ng.y)>.5?s.P.xz:vec2(s.P.x+s.P.z,s.P.y*.55); float n=fbm(q*1.3+float(uZone)*3.1), m=fbm(q*5.+9.); float k=smoothstep(.62-.42*uDecay,.80-.28*uDecay,n+.22*m); s.alb*=mix(vec3(1.),vec3(.20,.15,.13),k*.85); s.rough=mix(s.rough,.35,k*.5); }
   // soot inside the hearth and above it
-  if(uZone==4&&s.P.z<5.2){ float n=vnoise(s.P.xy*9.); vec2 h=vec2(abs(s.P.x-5.6),s.P.y); float in_=step(s.P.z,4.755)*step(h.x,.474)*step(h.y,.79), up=smoothstep(.42,.0,h.x+.25*n)*smoothstep(1.25,.80,h.y+.15*n)*step(.78,h.y); s.alb*=mix(1.,.16+.14*n,max(in_,up*.8)); }
+  if(uZone==4&&s.P.z<6.7){ float n=vnoise(s.P.xy*9.); vec2 h=vec2(abs(s.P.x-6.2),s.P.y); float in_=step(s.P.z,6.255)*step(h.x,.474)*step(h.y,.79), up=smoothstep(.42,.0,h.x+.25*n)*smoothstep(1.25,.80,h.y+.15*n)*step(.78,h.y); s.alb*=mix(1.,.16+.14*n,max(in_,up*.8)); }
   float ao=s.ao*mix(.35,1.,b.z); a.b=a.b/(1.+.55*a.b); vec3 dif=s.alb*(1.-s.metal)+s.alb*s.metal*.25; vec3 c=vec3(0.);
   { vec3 L=uLampP[uZone]-s.P; L=normalize(L); float ng=max(dot(s.Ng,L),0.), nl=max(dot(s.N,L),0.); float sh=lampSh(uZone,s.P+s.Ng*.02); float r=a.r*sh; c+=uLampC[uZone]*r*clamp(nl/max(ng,.2),0.,1.8)*dif; c+=uLampC[uZone]*r/max(ng,.2)*nl*spec(s,L,nl); c+=uLampC[uZone]*1.15*pow(a.g,.82)*(dif*s.ao+F0(s)*.35*(1.-s.rough)); }
   { vec3 L=normalize(uSecP[uZone]-s.P); float ng=max(dot(s.Ng,L),0.), nl=max(dot(s.N,L),0.); c+=uSecC[uZone]*a.b*(dif*mix(1.,clamp(nl/max(ng,.25),0.,1.6),.6)+nl*spec(s,L,nl)*.5); }
@@ -65,7 +67,7 @@ void main(){ Sf s=surf();
   c+=realtime(s,uZone)*mix(.6,1.,b.z);
   c+=s.alb*uEmi; if(uHi>0.) c+=uHi*(.020+.05*pow(1.-max(dot(s.N,s.V),0.),2.)+.25*dif)*(.85+.15*sin(uTime*4.))*vec3(1.,.93,.78); o=vec4(mist(c,s.P,uZone),1.); }`;
 export const DYN_V = /* glsl */`
-out vec3 vP, vN; out vec2 vUv;
+out vec3 vP; centroid out vec3 vN; out vec2 vUv;
 void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`;
 // what throws a shadow: things, and Mamie (the only one with bones, whose shape depends on how dead she is)
 export const SHADOW_V = /* glsl */`
@@ -107,7 +109,7 @@ in vec3 aPB; in vec4 aNB; uniform float uDead, uJaw;
 #ifdef USE_JAW
 in vec3 aD1;
 #endif
-out vec3 vP, vN; out vec2 vUv;
+out vec3 vP; centroid out vec3 vN; out vec2 vUv;
 void main(){ vUv=uv; float k=uDead; vec3 objectNormal=mix(normal,aNB.xyz,k); vec3 transformed=position+aPB*k;
 #ifdef USE_JAW
  transformed+=aD1*uJaw;
@@ -118,10 +120,10 @@ void main(){ vUv=uv; float k=uDead; vec3 objectNormal=mix(normal,aNB.xyz,k); vec
  vec4 w=modelMatrix*vec4(transformed,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const MAMIE_F = (k) => DYN_F(k, SURF_M(k));
 export const GLOW_F = HEAD + /* glsl */`
-uniform int uZoneD, uKind; uniform vec3 uCol; uniform float uGlow; in vec3 vP, vN; in vec2 vUv; layout(location=0) out vec4 o;
+uniform int uZoneD, uKind; uniform vec3 uCol; uniform float uGlow; in vec3 vP; centroid in vec3 vN; in vec2 vUv; layout(location=0) out vec4 o;
 void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vP); float f=abs(dot(N,V)); vec3 c=uCol; if(uKind==1) c=uLampC[uZoneD]*(.35+.55*f)*uGlow+vec3(.012,.011,.009); if(uKind==2){ c=uCol*(.5+.9*f)*(1.+.25*sin(uTime*13.+vP.x*9.)*sin(uTime*7.3)); } o=vec4(c,1.); }`;
 export const GLASS_F = HEAD + /* glsl */`
-uniform int uZoneD; in vec3 vP, vN; in vec2 vUv; layout(location=0) out vec4 o;
+uniform int uZoneD; in vec3 vP; centroid in vec3 vN; in vec2 vUv; layout(location=0) out vec4 o;
 void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vP); if(dot(N,V)<0.) N=-N; float fr=.04+.9*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); vec3 L=normalize(uLampP[uZoneD]-vP); float h=pow(max(dot(R,L),0.),260.); vec3 L2=normalize(uLanP-vP); float h2=pow(max(dot(R,L2),0.),200.); o=vec4(uLampC[uZoneD]*(h*3.+fr*.05)+uLanC*h2*3.,fr*.35+.05); }`;
 // window panes: rain running down, storm behind
 export const PANE_V = /* glsl */`out vec3 vP; out vec2 vUv; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
@@ -147,6 +149,6 @@ void main(){ vec2 c=vUv-.5; float r2=dot(c,c); float ca=(.0014+.006*uFear)*r2*4.
   if(uHide>0.){ float a=smoothstep(.02,.10,vUv.y-.0)*smoothstep(.98,.90,vUv.y); k*=mix(1.,a,uHide); }
   float g=h(floor(vUv*uRes*.75)+fract(uTime*7.13)*431.)-.5; k+=g*uGrain*(1.15-lum)*.9; k=mix(k,vec3(.32,.0,.0)*(.3+lum),uRed*smoothstep(.1,.6,length(c))); k*=1.-uBlack; o=vec4(k,1.); }`;
 export const TV_F = HEAD + /* glsl */`
-in vec3 vP, vN; in vec2 vUv; uniform float uOn; layout(location=0) out vec4 o;
-void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vP), R=reflect(-V,N); float fr=.045+.9*pow(1.-max(dot(N,V),0.),5.); vec3 L=normalize(uLampP[4]-vP), L2=normalize(uLanP-vP), L3=normalize(vec3(6.4,1.6,8.95)-vP); vec3 c=uLampC[4]*(pow(max(dot(R,L),0.),90.)*.9+pow(max(dot(R,L),0.),9.)*.05+.012)*fr+uLanC*pow(max(dot(R,L2),0.),120.)*fr*2.; c+=uSkyC*smoothstep(.955,.985,dot(R,L3))*fr*1.4;
+in vec3 vP; centroid in vec3 vN; in vec2 vUv; uniform float uOn; layout(location=0) out vec4 o;
+void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vP), R=reflect(-V,N); float fr=.045+.9*pow(1.-max(dot(N,V),0.),5.); vec3 L=normalize(uLampP[4]-vP), L2=normalize(uLanP-vP), L3=normalize(vec3(6.85,1.6,11.95)-vP); vec3 c=uLampC[4]*(pow(max(dot(R,L),0.),90.)*.9+pow(max(dot(R,L),0.),9.)*.05+.012)*fr+uLanC*pow(max(dot(R,L2),0.),120.)*fr*2.; c+=uSkyC*smoothstep(.955,.985,dot(R,L3))*fr*1.4;
   vec2 v=vUv; if(uOn>0.){ float n=hash12(floor(v*vec2(190.,140.))+floor(uTime*24.)*vec2(3.1,7.7)); float b=.6+.4*sin(v.y*9.-uTime*7.); vec2 k=v-.5; k.x*=1.25; float f=smoothstep(.20,.17,length(k*vec2(1.25,1.)))*smoothstep(.5,.9,sin(uTime*.9)); f*=1.-smoothstep(.035,.02,length(k-vec2(-.065,.03)))-smoothstep(.035,.02,length(k-vec2(.065,.03)))-smoothstep(.03,.015,abs(k.y+.08+k.x*k.x*3.))*step(abs(k.x),.08); float e=smoothstep(0.,.10,v.x)*smoothstep(1.,.90,v.x)*smoothstep(0.,.10,v.y)*smoothstep(1.,.90,v.y); c+=vec3(.5,.7,1.)*(n*b*.9+f*.8)*uOn*1.7*e*(.9+.1*sin(v.y*700.)); } o=vec4(c,1.); }`;

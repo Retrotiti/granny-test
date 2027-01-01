@@ -9,7 +9,7 @@ export class Mind {
     this.w = world; this.L = LEVELS[level] || LEVELS.normal; this.emit = emit; this.rnd = rnd; this.mem = { hides: {}, decoys: [], zones: {} }; this.p = { x: 5.2, y: 3, z: 3.2 }; this.yaw = 0; this.look = 0; this.mood = 'calme'; this.day = 1; this.reset();
   }
   reset(spawn) {
-    this.path = null; this.pi = 0; this.wait = 2; this.mood = 'calme'; this.see = 0; this.stun = 0; this.bend = 0; this.task = null; this.poi = null; this.last = null; this.tSeen = 99; this.alert = 0; this.sayT = 4; this.v = 0; this.phase = 0; this.foot = 0; this.doorWait = 0; this.queue = []; this.visited = {}; this.know = { doors: this.w.doors.map(d => d.open > .5), lamps: [], spots: {} }; this.trapT = 40 + this.rnd() * 40; this.stuck = 0; this.grace = 6; this.sawHide = null; this.attack = 0;
+    this.path = null; this.pi = 0; this.wait = 2; this.mood = 'calme'; this.see = 0; this.stun = 0; this.bend = 0; this.task = null; this.poi = null; this.last = null; this.tSeen = 99; this.alert = 0; this.sayT = 4; this.v = 0; this.phase = 0; this.foot = 0; this.doorWait = 0; this.queue = []; this.visited = {}; this.been = {}; this.know = { doors: this.w.doors.map(d => d.open > .5), lamps: [], spots: {} }; this.trapT = 40 + this.rnd() * 40; this.stuck = 0; this.grace = 6; this.sawHide = null; this.attack = 0;
     if (spawn) { this.p.x = spawn[1]; this.p.y = spawn[2]; this.p.z = spawn[3]; }
   }
   say(k, gap = 5) { if (this.sayT <= 0) { this.emit('say', k); this.sayT = gap + this.rnd() * 4; } }
@@ -60,7 +60,7 @@ export class Mind {
   update(dt, S) {
     this.time = S.time; if (this.L.none) return; this.sayT -= dt; this.S = S; this.hideOf = S.player.hidden ? this.w.P.hides.find(h => h[0] === S.player.hidden) : null; if (this.grace > 0) this.grace -= dt;
     if (this.stun > 0) { this.stun -= dt; this.v = 0; this.bend = 0; if (this.stun <= 0) { this.emit('wake'); this.startSearch({ ...this.p }, false); } return; }
-    this.tSeen += dt; this.alert = Math.max(0, this.alert - dt * .03); this.sight(S, dt); this.notT = (this.notT || 0) - dt; if (this.notT <= 0) { this.notT = .3; this.notice(S); } const pl = S.player;
+    this.tSeen += dt; this.alert = Math.max(0, this.alert - dt * .03); this.sight(S, dt); this.notT = (this.notT || 0) - dt; if (this.notT <= 0) { this.notT = .3; this.been[this.w.zone(this.p.x, this.p.y + .5, this.p.z)] = S.time; this.notice(S); } const pl = S.player;
     // catching
     const dp = Math.hypot(pl.x - this.p.x, pl.z - this.p.z); if (this.mood === 'chasse' && !pl.hidden && dp < .95 && Math.abs(pl.y - this.p.y) < 1 && this.tSeen < .6) { this.emit('catch', 'chasse'); return; }
     if (this.mood === 'chasse') {
@@ -76,11 +76,11 @@ export class Mind {
     this.path = null; const t = this.task; if (t && t.k === 'check' && !this.bendT) { const h = t.h; if (Math.hypot(h[3][0] - this.p.x, h[3][2] - this.p.z) < .8) { this.turnTo = Math.atan2(h[4][0] - this.p.x, h[4][2] - this.p.z); this.yaw = this.turnTo; this.bendT = 1.7; if (t.mem > 0) this.say('s5', 6); this.emit('check', h[0]); return; } this.task = null; } if (this.bendT > 0) return;
     if (t && t.k === 'lamp') { this.emit('lamp', t.z); this.task = null; this.wait = .8; return; } this.task = null;
     if (this.queue.length) { const n = this.queue.shift(); this.task = n; if (n.k === 'check') { if (!this.go(...n.h[3])) this.task = null; } else if (n.k === 'lamp') { const s = S.switches[n.z]; if (!s || !this.go(s[0], s[1], s[2])) this.task = null; } else if (!this.go(n.x, n.y, n.z)) this.task = null; this.wait = this.mood === 'fouille' ? .35 : .8; return; }
-    if (this.mood === 'mefiante') { if (this.alert > 1.0) { this.startSearch({ ...this.p }, false); return; } if (!this.calmT) { this.calmT = 1; this.wait = 2.2; return; } this.calmT = 0; this.setMood('calme'); this.wait = 1.2; return; }
-    if (this.mood === 'fouille') { if (this.alert > .9 && this.rnd() < .5) { this.alert -= .4; this.startSearch({ ...this.p }, true); return; } this.setMood('calme'); this.say('l2', 8); this.wait = 1.6; return; }
+    if (this.mood === 'mefiante') { if (this.alert > 1.0) { this.startSearch({ ...this.p }, false); return; } if (!this.calmT) { this.calmT = 1; this.wait = 1.6; return; } this.calmT = 0; this.setMood('calme'); this.wait = .3; return; }
+    if (this.mood === 'fouille') { if (this.alert > .9 && this.rnd() < .5) { this.alert -= .4; this.startSearch({ ...this.p }, true); return; } this.setMood('calme'); this.say('l2', 8); this.wait = .9; return; }
     // calm: wander, preferring rooms not seen for long and the ones where she found someone
-    const P = this.w.P.patrol, here = this.w.zone(this.p.x, this.p.y + .5, this.p.z); let best = null, bs = -1e9; for (let i = 0; i < P.length; i++) { const p = P[i]; if (Math.hypot(p[1] - this.p.x, p[2] - this.p.y, p[3] - this.p.z) < 1) { this.visited[i] = S.time; continue; } /* already there */ const age = S.time - (this.visited[i] ?? -60); const s = Math.min(age, 140) * .02 + this.rnd() * 2.2 + (this.mem.zones[p[0]] || 0) * .7 - Math.hypot(p[1] - this.p.x, (p[2] - this.p.y) * 2.2, p[3] - this.p.z) * .13 - (p[0] === here ? .6 : 0); if (s > bs) { bs = s; best = i; } }
-    this.visited[best] = S.time; this.go(P[best][1], P[best][2], P[best][3]); this.wait = .8 + this.rnd() * 2.4;
+    const P = this.w.P.patrol, here = this.w.zone(this.p.x, this.p.y + .5, this.p.z); let best = null, bs = -1e9; for (let i = 0; i < P.length; i++) { const p = P[i]; if (Math.hypot(p[1] - this.p.x, p[2] - this.p.y, p[3] - this.p.z) < 1) { this.visited[i] = S.time; continue; } /* already there */ const s = Math.min(S.time - (this.visited[i] ?? -60), 140) * .008 + Math.min(S.time - (this.been[p[0]] ?? -60), 320) * .016 + this.rnd() * 2 + (this.mem.zones[p[0]] || 0) * .7 - Math.hypot(p[1] - this.p.x, (p[2] - this.p.y) * 2.2, p[3] - this.p.z) * .09 - (p[0] === here ? .6 : 0); if (s > bs) { bs = s; best = i; } }
+    this.visited[best] = S.time; this.go(P[best][1], P[best][2], P[best][3]); this.wait = .4 + this.rnd() * 1.8;
   }
   move(dt, S) {
     const P = this.path; let want = 0; const M = this.mood, pl = S.player; if (M === 'chasse' && this.canSee && !pl.hidden && (!P || this.pi >= P.length - 1) && Math.abs(pl.y - this.p.y) < .6) {
@@ -89,7 +89,7 @@ export class Mind {
       const t = P[this.pi + 1]; const dx = t.x - this.p.x, dz = t.z - this.p.z, d = Math.hypot(dx, dz); if (d < .14) { this.pi++; } else {
         // doors on the way
         let blocked = false; for (const q of this.w.doors) if (q.open < .62 && Math.abs(q.y - this.p.y) < .9) { const ux = dx / d, uz = dz / d, c = q.ax === 'x' ? q.c - this.p.x : q.c - this.p.z, lat = q.ax === 'x' ? Math.abs(q.a - this.p.z - uz * (ux ? c / ux : 0)) : Math.abs(q.a - this.p.x - ux * (uz ? c / uz : 0)); const along = q.ax === 'x' ? c * ux : c * uz; if (Math.abs(c) < .75 && along > 0 && lat < .6) { blocked = true; if (q.target < .9) { q.target = 1; q.fast = M === 'chasse'; q.by = 'mamie'; this.know.doors[q.i] = true; this.emit('door', q, M === 'chasse'); } } }
-        const a = Math.atan2(dx, dz), da = wrap(a - this.yaw); this.yaw += Math.max(-1, Math.min(1, da * (M === 'chasse' ? 9 : 5) * dt / Math.max(.02, Math.abs(da)) )) * Math.abs(da) ; const sp = { calme: .72, mefiante: .95, fouille: 1.15, chasse: this.L.v * (1 + .025 * (this.day - 1)) }[M]; const st = Math.abs(t.y - this.p.y) > .05 ? .82 : 1; want = blocked ? 0 : sp * st * Math.max(.15, Math.cos(Math.min(1.5, Math.abs(da)))); const s = Math.min(d, this.v * dt); this.p.x += dx / d * s; this.p.z += dz / d * s; } }
+        const a = Math.atan2(dx, dz), da = wrap(a - this.yaw); this.yaw += Math.max(-1, Math.min(1, da * (M === 'chasse' ? 9 : 5) * dt / Math.max(.02, Math.abs(da)) )) * Math.abs(da) ; const sp = { calme: .86, mefiante: 1.05, fouille: 1.25, chasse: this.L.v * (1 + .025 * (this.day - 1)) }[M]; const st = Math.abs(t.y - this.p.y) > .05 ? .82 : 1; want = blocked ? 0 : sp * st * Math.max(.15, Math.cos(Math.min(1.5, Math.abs(da)))); const s = Math.min(d, this.v * dt); this.p.x += dx / d * s; this.p.z += dz / d * s; } }
     this.v += (want - this.v) * Math.min(1, dt * (want > this.v ? 4 : 9)); const fy = this.w.floor(this.p.x, this.p.z, this.p.y + .05); this.p.y += (fy - this.p.y) * Math.min(1, dt * 14);
     const stride = .30 + this.v * .17; this.phase += this.v * dt / stride; const f = Math.floor(this.phase); if (f !== this.foot) { this.foot = f; this.emit('step', f & 1, this.v); if (this.v > .1 && (M !== 'chasse' ? f & 1 : f % 2 === 0)) this.emit('toc', this.v); }
     // she shuts doors behind her when calm

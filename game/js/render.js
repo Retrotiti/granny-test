@@ -10,7 +10,7 @@ async function grab(u, kind, onp) {
   const o = new Uint8Array(n); let p = 0; for (const c of ch) { o.set(c, p); p += c.length; } return o.buffer;
 }
 const tmpV = new T.Vector3();
-export const QUAL = { leger: { dpr: 1.0, tex: [.5, .5, .5], cube: 256, lc: 192, ms: 0 }, normal: { dpr: 1.5, tex: [.8, .7, .5], cube: 512, lc: 320, ms: 4 }, beau: { dpr: 2.1, tex: [1, 1, 1], cube: 768, lc: 448, ms: 4 } };
+export const QUAL = { leger: { dpr: 1.0, tex: [.5, .5, .5], cube: 256, lc: 192, ms: 0 }, normal: { dpr: 1.5, tex: [.8, .7, .5], cube: 512, lc: 320, ms: 4 }, beau: { dpr: 2.1, tex: [1, .8, .6], cube: 768, lc: 448, ms: 4 } };
 
 export class Engine {
   constructor(canvas, quality) {
@@ -27,12 +27,12 @@ export class Engine {
     const depth = (n) => new T.WebGLRenderTarget(n, n, { type: T.FloatType, format: T.RedFormat, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
     this.sunRT = depth(1024); this.torRT = depth(1024);
     this.G = {
-      uTime: { value: 0 }, uRng: { value: 4 }, uDecay: { value: 0 }, uMist: { value: 1 }, uLampC: { value: arr(7, v3) }, uLampP: { value: arr(7, v3) }, uSecC: { value: arr(7, v3) }, uSecP: { value: arr(7, v3) },
+      uTime: { value: 0 }, uRng: { value: 4 }, uDecay: { value: 0 }, uMist: { value: 1 }, uLampC: { value: arr(SH.NZ, v3) }, uLampP: { value: arr(SH.NZ, v3) }, uSecC: { value: arr(SH.NZ, v3) }, uSecP: { value: arr(SH.NZ, v3) },
       uSunC: { value: v3() }, uSunD: { value: new T.Vector3(.62, 0, .78).normalize().multiplyScalar(Math.cos(.576)).setY(Math.sin(.576)) }, uSkyC: { value: v3() }, uLanC: { value: v3() }, uLanP: { value: v3() }, uAmb: { value: new T.Vector3(.004, .005, .008) },
-      uSlot: { value: new Int32Array(4).fill(-1) }, uFace: { value: new Int32Array(4) }, uLanF: { value: arr(6, v3) }, uCamZ: { value: 0 }, uSlotP: { value: arr(4, v3) }, uSecG: { value: arr(7, v3) },
+      uSlot: { value: new Int32Array(4).fill(-1) }, uFace: { value: new Int32Array(4) }, uLanF: { value: arr(6, v3) }, uCamZ: { value: 0 }, uSlotP: { value: arr(4, v3) }, uSecG: { value: arr(SH.NZ, v3) },
       uSunMat: { value: new T.Matrix4() }, uTorMat: { value: new T.Matrix4() }, uTorC: { value: v3() }, uTorP: { value: v3() }, uTorD: { value: v3() },
-      uDoor: { value: arr(8, () => new T.Vector4()) }, uDoorB: { value: arr(8, () => new T.Vector4()) }, uPortD: { value: new Int32Array(28).fill(-1) }, uPortZ: { value: new Int32Array(28).fill(0) },
-      uAvg: { value: arr(7, v3) }, uAvg2: { value: arr(7, () => new T.Vector2()) }, uFlash: { value: 0 },
+      uDoor: { value: arr(SH.ND, () => new T.Vector4()) }, uDoorB: { value: arr(SH.ND, () => new T.Vector4()) }, uPortD: { value: new Int32Array(SH.NZ * 8).fill(-1) }, uPortZ: { value: new Int32Array(SH.NZ * 8).fill(0) },
+      uAvg: { value: arr(SH.NZ, v3) }, uAvg2: { value: arr(SH.NZ, () => new T.Vector2()) }, uFlash: { value: 0 },
     };
     this.GS = { uLanS: { value: this.lanRT.texture }, uCS: { value: this.lampRT.texture }, uSunM: { value: this.sunRT.texture }, uTorM: { value: this.torRT.texture } };
     // the shared settings block (see BLOCK in shaders.js)
@@ -68,9 +68,9 @@ export class Engine {
     const total = 1; const got = {}; const sizes = {}; const W = this.W_ = await grab('world.json', 'json');
     const rep = () => { let s = 0; for (const k in got) s += got[k]; onp(Math.min(.62, s / (W.bytes || 2.6e7) * .62), 'Ouverture de la maison'); };
     const g = (u) => grab(u, 'bin', n => { got[u] = n; rep(); });
-    const pics = Promise.all(W.sheets.map(g)), lmb = Promise.all(W.lm.map(L => Promise.all(L.map(g)))); const her = this.herFiles(g); pics.catch(() => 0); lmb.catch(() => 0); her.catch(() => 0); this.bin = await g('world.bin'); this.G.uRng.value = W.rng;
+    const pics = Promise.all(W.sheets.map(g)), lmb = Promise.all(W.lm.map(L => Promise.all(L.map(g)))); const her = this.herFiles(g); pics.catch(() => 0); lmb.catch(() => 0); her.catch(() => 0); const z = await g('world.bin'), hd = new Uint8Array(z, 0, 2); this.bin = hd[0] === 31 && hd[1] === 139 ? await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : z; /* kept compressed: half the download */ this.G.uRng.value = W.rng;
     W.avg.forEach((a, i) => { this.G.uAvg.value[i].set(a[1], a[2], 0); this.G.uAvg2.value[i].set(a[3], a[4]); });
-    for (const [z, p] of Object.entries(W.plan.lamps)) this.G.uLampP.value[z].fromArray(p); for (let z = 0; z < 7; z++) { const s = W.plan.sec[z]; if (s) this.G.uSecP.value[z].set(s[0], s[1], s[2]); else this.G.uSecP.value[z].set(0, -50, 0); this.G.uSecG.value[z].copy(this.G.uSecP.value[z]); }
+    for (const [z, p] of Object.entries(W.plan.lamps)) this.G.uLampP.value[z].fromArray(p); for (let z = 0; z < SH.NZ; z++) { const s = W.plan.sec[z]; if (s) this.G.uSecP.value[z].set(s[0], s[1], s[2]); else this.G.uSecP.value[z].set(0, -50, 0); this.G.uSecG.value[z].copy(this.G.uSecP.value[z]); }
     // textures
     const keys = new Map(); const want = (e, k) => { if (e && !keys.has(e[0])) { e.k = k; keys.set(e[0], e); } }; for (const m of Object.values(W.mats)) { want(m.d, 0); want(m.n, 1); want(m.r, 2); }
     const aniso = Math.min(8, this.r.capabilities.getMaxAnisotropy()); const texs = new Map(); let done = 0; const list = [...keys.values()];
@@ -115,7 +115,7 @@ export class Engine {
     else if (M.k === 'flame') m = this.mat(SH.DYN_V, SH.GLOW_F, { ...this.GS, uZoneD: zu, uKind: { value: 2 }, uCol: { value: new T.Vector3(7, 3.1, .9) } });
     else if (M.k === 'glass') m = this.mat(SH.DYN_V, SH.GLASS_F, { ...this.GS, uZoneD: zu }, { transparent: true, depthWrite: false });
     else { const u = this.uni(d.m, { uZone: zu, uHi: { value: 0 }, tL1: { value: lm ? lm[0] : this.white }, tL2: { value: lm ? lm[1] : this.white } }); u.uTint.value.multiply(new T.Vector3(...d.t)); m = this.mat(SH.STATIC_V(!!lm), SH.STATIC_F(!!lm), u, { side: d.m.includes('|') || d.m === '@velvet' ? T.DoubleSide : T.FrontSide }); }
-    const g = this.geo(d); const o = new T.Mesh(g, m); o.matrixAutoUpdate = false; o.zone = d.z; o.kind = M.k; o.mname = d.m; this.SG.add(o); this.stat.push(o); if (d.mv !== undefined) (this.mv[d.mv] ??= []).push(o); return o;
+    const g = this.geo(d); const o = new T.Mesh(g, m); o.matrixAutoUpdate = false; o.zone = d.z; o.kind = M.k; o.mname = d.m; if (d.mv === undefined) o.bb = [...d.pl, d.pl[0] + d.pr[0], d.pl[1] + d.pr[1], d.pl[2] + d.pr[2]]; this.SG.add(o); this.stat.push(o); if (d.mv !== undefined) (this.mv[d.mv] ??= []).push(o); return o;
   }
   // drawers, doors and lids of the furniture: a = 0 closed, 1 open
   moveTo(k, a) {
@@ -126,7 +126,7 @@ export class Engine {
   light(k, v) { for (const o of this.mv[k] || []) if (o.material.uniforms.uHi) o.material.uniforms.uHi.value = v; }
   panes() {
     const P = this.W_.plan; this.paneM = [];
-    for (const [z, ax, c, a, y, nb] of P.windows) { const m = this.mat(SH.PANE_V, SH.PANE_F, { ...this.GS, uZoneD: { value: z } }, { side: T.DoubleSide }); const o = new T.Mesh(new T.PlaneGeometry(P.WW, P.WH), m); const h = y + P.WS + P.WH / 2; if (ax === 'x') { o.position.set(c + .03, h, a); o.rotation.y = -Math.PI / 2; } else { o.position.set(a, h, c + .03); o.rotation.y = Math.PI; } o.zone = z; this.SG.add(o); this.stat.push(o); this.paneM.push(o); }
+    for (const [z, ax, c, a, y, nb, ws, ww, wh, sd] of P.windows) { const m = this.mat(SH.PANE_V, SH.PANE_F, { ...this.GS, uZoneD: { value: z } }, { side: T.DoubleSide }); const o = new T.Mesh(new T.PlaneGeometry(ww, wh), m); const h = y + ws + wh / 2, e = c - sd * .03; if (ax === 'x') { o.position.set(e, h, a); o.rotation.y = sd * Math.PI / 2; } else { o.position.set(a, h, e); o.rotation.y = sd > 0 ? 0 : Math.PI; } o.zone = z; this.SG.add(o); this.stat.push(o); this.paneM.push(o); }
     // glow sprites for lamps
   }
   // movable object made of a named part
@@ -138,11 +138,12 @@ export class Engine {
     this.scene.add(g); return g;
   }
   gcache(n, d) { this._gc ??= new Map(); const k = n + d.m; if (!this._gc.has(k)) this._gc.set(k, this.geo(d)); return this._gc.get(k); }
-  setVisible(set) { for (const o of this.stat) o.visible = set.has(o.zone); this.visSet = set; }
+  // rooms: what part of the screen each visible room can cover
+  setVisible(rooms, onScreen, all) { for (const o of this.stat) { const R = onScreen ? rooms.get(o.zone) : rooms.has(o.zone), b = o.bb; o.visible = !!R && (!b || !onScreen || R === all || !!onScreen(b[0], b[1], b[2], b[3], b[4], b[5], R)); } this.visSet = rooms; }
   compile() { for (const o of this.stat) o.visible = true; this.r.compile(this.scene, this.cam); }
   // draws everything once behind the loading screen, so that nothing has to be prepared in the middle of the game
   warm() {
-    const keep = []; this.scene.traverse(o => { if (o === this.scene) return; keep.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); const G = this.G, s = G.uSunC.value.z; G.uSunC.value.z = 1; this.useLan = this.useTorch = true; this.lanZones = new Set([0, 1, 2, 3, 4, 5, 6]); this.visSet ??= this.lanZones; this.want = [0, 1, 2, 3]; this.render(); this.want = []; this.useLan = this.useTorch = this.lanOn = false; G.uSunC.value.z = s; this.sunSig = 0; for (const q of this.slots) { q.z = -1; q.sig.fill(-1); } for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
+    const keep = []; this.scene.traverse(o => { if (o === this.scene) return; keep.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); const G = this.G, s = G.uSunC.value.z; G.uSunC.value.z = 1; this.useLan = this.useTorch = true; this.lanZones = new Set(SH.ALLZ); this.visSet ??= this.lanZones; this.want = [0, 1, 2, 3]; this.render(); this.want = []; this.useLan = this.useTorch = this.lanOn = false; G.uSunC.value.z = s; this.sunSig = 0; for (const q of this.slots) { q.z = -1; q.sig.fill(-1); } for (const [o, v, f] of keep) { o.visible = v; o.frustumCulled = f; }
   }
   // every movable thing that can throw a shadow, with a counter that changes when it moves
   casters() {

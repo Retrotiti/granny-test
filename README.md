@@ -40,11 +40,11 @@ Il faut Python 3.13 avec `numpy scipy pillow bpy==5.3.1 piper-tts==1.9.3`, et `f
    - `mamie_mat.py` peint les yeux, les dents et les cheveux, `mamie_cloth.py` fabrique les pièces du corps et les habits (avec `mamie_parts.py`), `mamie_dress.py` les peint ;
    - `mamie_pack.py` range le tout dans `game/data/mamie/` ;
    - `mamie_view.py` fait un portrait pour contrôler, `paint.py` en tire les tableaux de la maison, `icon.py` l'icône.
-3. **Maison** : `house.py`, puis `props.py 0 1`.
-4. **Lumière** : `bake.py` avec `ao`, `lampD`, `lampI`, puis `other`. C'est l'étape longue, plus d'une heure. Ajouter `fast` donne un brouillon rapide. Ensuite, si on ne change que quelques pièces, `bake_new.py <passe> [pièces]` ne calcule que ce qui a changé (`light.py` dit ce qui manque).
+3. **Maison** : `layout.py` contient tout le plan (14 pièces, portes, fenêtres, meubles, cachettes, rondes de Mamie) ; le jeu le lit dans `world.json`, rien n'est à changer dans `game/js/` quand une pièce bouge. Lancer `extras.py` (livres, émail, dessins d'enfant), `house.py`, puis `props.py 0 1`. Pour essayer les déplacements sans attendre la lumière : `plan.py`, puis `node tests/stuck.mjs work/plan.json`.
+4. **Lumière** : `bake.py` avec `ao`, `lampD`, `lampI`, puis `other`. C'est l'étape longue, environ deux heures. Ajouter `fast` donne un brouillon en trois minutes. Ensuite, relancer la même commande ne calcule que les meubles qui ont changé (`light.py` dit ce qui manque) ; ajouter les lettres des pièces dont les murs sont à refaire, par exemple `bake.py other AK`.
 5. **Casserole** : `python tools/pot.py` efface les flammes peintes (le jeu a de vraies flammes).
 6. **Assemblage** : `python tools/export.py` (ou `export.py fast` avec la lumière brouillon). Il écrit dans `game/data/`.
-7. **Contrôle** : `python tools/check_overlap.py` cherche les surfaces posées exactement l'une sur l'autre, qui clignotent quand on bouge. Il doit en trouver 0.
+7. **Contrôle** : `python tools/check_overlap.py` cherche les surfaces posées exactement l'une sur l'autre, qui clignotent quand on bouge. Il doit en trouver 0. `python tools/check_holes.py` cherche les fentes par où on verrait du vide, et `python tools/check_rest.py` les objets qui flottent ou s'enfoncent dans les meubles.
 
 ## Son et musique
 
@@ -63,16 +63,18 @@ node tests/flow.mjs front      # sortie par la porte
 node tests/flow.mjs car        # sortie par la voiture
 node tests/flow.mjs things a   # portes, lampes, cachettes (c : tir et vase)
 node tests/flow.mjs things d   # chaque objet peut être atteint
-node tests/flow.mjs things e   # chaque tiroir et placard s'ouvre (suite avec f)
+node tests/flow.mjs things e0  # chaque tiroir et placard s'ouvre (suite avec e1, e2, e3…)
 node tests/stable.mjs          # la lumière ne bouge pas quand on se déplace
 node tests/flow.mjs catch 4    # captures, à partir du jour 4
 node tests/flow.mjs mic        # micro
 node tests/music.mjs           # musiques : entrée, menu, maison, poursuite, capture
 node tests/offline.mjs         # sans internet : installation, mise à jour (cut : coupure puis reprise)
+node tests/view.mjs            # rien ne manque à l'image (seules les pièces vues par les portes sont dessinées)
 node tests/layout.mjs          # aucun bouton n'en touche un autre, sur huit tailles d'écran
 node tests/pace.mjs            # rythme des images sur des téléphones simulés
 node tests/speed.mjs 8123      # travail demandé au téléphone par image
 node tests/bot.mjs normal      # partie jouée au hasard
+node tests/stuck.mjs           # Mamie ne reste jamais bloquée, et visite toute la maison
 ```
 
 ## Crédits

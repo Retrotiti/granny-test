@@ -1,11 +1,11 @@
 """Packs the world, textures, lightmaps and sounds for the game. The grandmother has her own files (mamie_pack.py, to run before)."""
 from paths import ROOT,WORK
-import json,glob,os,io,sys,pickle,numpy as np
+import json,glob,gzip,os,io,sys,pickle,numpy as np
 from PIL import Image; from scipy import ndimage as ndi
 from scene import *; from house import MAT,METAL
-O=ROOT+'game/data/'; A=S+'cc0/files/'; os.makedirs(O,exist_ok=True); fast='fast' in sys.argv; sfx='_f' if fast else ''
+O=ROOT+'game/data/'; A=S+'cc0/files/'; os.makedirs(O,exist_ok=True); fast='fast' in sys.argv
 RNG=4.; enc=lambda v:np.sqrt(np.clip(v/RNG,0,1))
-bk={p:np.load(S+f'bake_{p}{sfx}.npz') for p in('lampD','lampI','other','ao')}; grp={z:i for i,g in enumerate(GROUPS) for z in g}; ZI={z:Z[z] for z in Z}
+grp={z:i for i,g in enumerate(GROUPS) for z in g}; ZI={z:Z[z] for z in Z}
 class Bin:
     def __init__(s): s.b=bytearray()
     def add(s,a): 
@@ -38,11 +38,11 @@ def img(path,px,kind):
     im=Image.open(path); im=im.convert('RGBA' if kind=='alpha' else 'RGB')
     if im.size!=(px,px): im=im.resize((px,px),Image.LANCZOS)
     k_='a' if kind=='alpha' else 'n' if kind=='n' else 'c'; tix[key]=[len(tix),None,0,0,px]; SH.setdefault(k_,[]).append((im,tix[key])); return tix[key]
-BIG={'GothicCabinet_01','GothicBed_01','covered_car','vintage_cabinet_01','Sofa_01','ArmChair_01','wooden_bookshelf_worn','dining_table','GothicCommode_01','vintage_grandfather_clock_01','ClassicConsole_01','electric_stove','painted_wooden_cabinet_02'}
+BIG={'GothicCabinet_01','GothicBed_01','covered_car','vintage_cabinet_01','Sofa_01','ArmChair_01','wooden_bookshelf_worn','dining_table','GothicCommode_01','vintage_grandfather_clock_01','ClassicConsole_01','electric_stove','painted_wooden_cabinet_02','WoodenTable_03','vintage_day_bed','gothic_statue','marble_bust_01'}
 def material(key):
     if key in mats: return
     if key[0]=='@':
-        t,rep,tint,rf=MAT[key[1:]]; f=lambda s:glob.glob(A+f'{t}/**/*{s}*1k.*',recursive=True); d=f('_diff')or f('_col'); n=f('_nor_gl'); r=f('_arm'); shell=key[1:] in {p[1] for p in H['pan']}|{'door'}
+        t,rep,tint,rf=MAT[key[1:]]; f=lambda s:glob.glob(A+f'{t}/**/*{s}*1k.*',recursive=True); d=f('_diff')or f('_col'); n=f('_nor_gl'); r=f('_arm'); shell=key[1:] in {p[1] for p in H['pan']}|{'door','book','dessin'}
         mats[key]=dict(d=img(d[0],1024 if shell else 512,'d'),n=img(n[0],1024 if shell else 512,'n') if n else None,r=img(r[0],512 if shell else 256,'d') if r else None,tint=tint,rf=rf,metal=METAL.get(key[1:],None)); 
         if not r or not n: print('partial',key,bool(n),bool(r))
         return
@@ -52,6 +52,7 @@ def material(key):
     fixm=('Chandelier','caged','hanging_ind','Lantern_01')
     if 'flame' in low: q['k']='flame'
     elif mod.startswith(fixm) and any(w in low for w in('bulb','lamps','glass')): q['k']='bulb'
+    elif low.endswith('chandelier_01_lamp'): q['k']='bulb'
     elif 'glass' in low: q['k']='glass'
     mats[key]=q
 if __name__=='__main__':
@@ -62,14 +63,12 @@ if __name__=='__main__':
         g=grp[z]; return np.round(np.c_[enc(arrD[:,g]),enc(arrI[:,g]),enc(arrO[:,0]),np.zeros(len(arrD)),enc(arrO[:,1]),enc(arrO[:,2]),np.clip(arrA[:,0],0,1),np.zeros(len(arrD))]*255).astype('u1')
     # corners buried in a wall got no light at all: borrow it from the visible surfaces around
     from scipy.spatial import cKDTree
-    import light as LT; E_=LT.light(); assert not any(np.isnan(e[p]).any() for e in E_ for p in LT.PASS),'light missing: run bake_new.py'
-    sp=[k for k,a in enumerate(parts) if not a.get('fix')]; c=np.cumsum([0]+[len(parts[k]['p']) for k in sp]); SL={k:slice(c[q],c[q+1]) for q,k in enumerate(sp)}; AP=np.concatenate([parts[k]['p'] for k in sp]); AN=np.concatenate([parts[k]['n'] for k in sp]); AZ=np.concatenate([np.full(len(parts[k]['p']),Z[parts[k]['z']]) for k in sp]); HV=np.concatenate([np.full(len(parts[k]['p']),parts[k]['prop']<0 or 'canvas' in parts[k]['m'] or 'artwork' in parts[k]['m'] or 'mv' in parts[k] or 'body' in parts[k]) for k in sp]); bk={p:dict(v.items()) for p,v in bk.items()}
+    import light as LT; E0={p:LT.light(p,fast) for p in LT.PASS}; E_=[{p:E0[p][k] for p in LT.PASS} for k in range(len(parts))]; assert not any(np.isnan(e).any() for L in E0.values() for e in L),'light missing: run bake.py'
+    sp=[k for k,a in enumerate(parts) if not a.get('fix')]; c=np.cumsum([0]+[len(parts[k]['p']) for k in sp]); SL={k:slice(c[q],c[q+1]) for q,k in enumerate(sp)}; AP=np.concatenate([parts[k]['p'] for k in sp]); AN=np.concatenate([parts[k]['n'] for k in sp]); AZ=np.concatenate([np.full(len(parts[k]['p']),Z[parts[k]['z']]) for k in sp]); HV=np.concatenate([np.full(len(parts[k]['p']),parts[k]['prop']<0 or 'canvas' in parts[k]['m'] or 'artwork' in parts[k]['m'] or 'mv' in parts[k] or 'body' in parts[k]) for k in sp]); bk={p:{z:np.load(LT.folder(p,fast)+f'room_{z}.npy') for z in Z} for p in LT.PASS}
     for p in bk:
         bk[p]['solid']=np.concatenate([E_[k][p] for k in sp])
-        for z in Z:
-            if os.path.exists(S+f'room_{p}_{z}.npy'): bk[p][z]=np.load(S+f'room_{p}_{z}.npy')
     ao=bk['ao']['solid'][:,0]; lit=bk['lampD']['solid'].sum(1)+bk['lampI']['solid'].sum(1); bad=HV&((ao<.12)|(lit<2e-4))
-    for z in range(7):
+    for z in range(len(Z)):
         gd=np.where((AZ==z)&~bad&(ao>.2))[0]; bd=np.where((AZ==z)&bad)[0]
         if not len(bd): continue
         dd,ii=cKDTree(AP[gd]).query(AP[bd],k=24); ii=gd[ii]; w=(.15+np.clip((AN[ii]*AN[bd][:,None]).sum(2),0,1))/(dd+.04)**1.5; w/=w.sum(1,keepdims=True)
@@ -109,7 +108,7 @@ if __name__=='__main__':
     def addc(z,p,i): c=cz[z];c[0].append(p);c[1].append(i+c[2]);c[2]+=len(p)
     for (z,m),(p,n,u,l,i) in H['pan'].items(): addc(z,p,i)
     for (z,m),(p,n,u,l,i) in H['vert'].items():
-        if m in('wains','plA','wpH') or (m in('stair','plank','stone','brick') and z in 'HAKSL') or m=='velvet': addc(z,p,i)
+        if m in('wains','plA','wpH','stair','plank','stone','brick','velvet','cloth','enamel'): addc(z,p,i)
     for z,p,i in low: addc(z,p,i)
     for z,(p,i,_) in cz.items(): p=np.concatenate(p);i=np.concatenate(i); P_,pl,pr=q16(p); W['cast'][Z[z]]=dict(nv=len(p),ni=int(i.size),p=B.add(np.c_[P_,np.zeros(len(P_),'<u2')]),pl=pl,pr=pr,i=B.add(i.astype('<u4' if len(p)>65535 else '<u2')))
     # movable things
@@ -128,7 +127,7 @@ if __name__=='__main__':
     t=d['i'][(nn[:,2]>.9)&(c[:,2]>.166)&(c[:,2]<.1935)&(c[:,0]>-.257)&(c[:,0]<.126)&(c[:,1]>.114)&(c[:,1]<.404)]; us,inv=np.unique(t,return_inverse=True); q=d['p'][us]; uv=np.c_[(q[:,0]+.257)/.383,(q[:,1]-.114)/.29]; p_,n_=xf(q+d['n'][us]*.0015,d['n'][us],a[5],a[6],(a[2],a[3],a[4]),a[8]); W['dyn']['tvscreen']=[dict(m=next(k for k in mats if k.startswith('Television_01|')),**mesh(B,p_,n_,uv,inv.reshape(-1,3)))]; print('tv glass',len(t),p_.min(0).round(3),p_.max(0).round(3))
     W['mats']=mats; W['rng']=RNG
     import layout as Lx
-    W['plan']=dict(rect={Z[z]:r for z,r in RECT.items()},names=ZN,doors=[[d[0],d[1],d[2],d[3],d[4],Z[d[5]],Z[d[6]],d[7],d[8]] for d in DOORS],windows=[[Z[w[0]],*w[1:]] for w in WINDOWS],lamps={Z[z]:v for z,v in LAMPS.items()},sec={Z[z]:v for z,v in SEC.items()},spots=[[s[0],Z[s[1]],*s[2:]] for s in SPOTS],hides=[[h[0],Z[h[1]],*h[2:]] for h in HIDES],patrol=[[Z[p[0]],*p[1:]] for p in PATROL],spawns=[[Z[p[0]],*p[1:]] for p in SPAWNS],creaks=CREAKS,chute=CHUTE,front=FRONT,gdoor=GDOOR,stairs=STAIRS,hole=HOLE1,mv=[dict(z=Z[q['z']],kind=q['kind'],amt=round(float(q['amt']),3),name=q['name'],rot=q['rot'],room=np.round(q['room'],2).tolist(),**{k:np.round(q[k],4).tolist() for k in('piv','spot','front')}) for q in mvs],T=Lx.T,SX=SX,DW=DW,DH=DH,WW=WW,WH=WH,WS=WS,cols=[[Z[c[0]],*[round(float(x),3) for x in c[1:7]],LP[c[7]][0]] for c in cols])
-    open(O+'world.bin','wb').write(B.b); W['sheets'],tb=sheets(); W['bytes']=len(B.b)+tb+lmb+sum(os.path.getsize(f) for f in glob.glob(O+'mamie/*')); json.dump(W,open(O+'world.json','w'),separators=(',',':'))
+    W['plan']=dict(rect={Z[z]:r for z,r in RECT.items()},names=ZN,doors=[[d[0],d[1],d[2],d[3],d[4],Z[d[5]],Z[d[6]],d[7],d[8]] for d in DOORS],windows=[[Z[w[0]],*w[1:],side(w[0],w[1],w[2])] for w in WINDOWS],lamps={Z[z]:v for z,v in LAMPS.items()},sec={Z[z]:v for z,v in SEC.items()},spots=[[s[0],Z[s[1]],*s[2:]] for s in SPOTS],hides=[[h[0],Z[h[1]],*h[2:]] for h in HIDES],patrol=[[Z[p[0]],*p[1:]] for p in PATROL],spawns=[[Z[p[0]],*p[1:]] for p in SPAWNS],creaks=CREAKS,chute=CHUTE,front=FRONT,gdoor=GDOOR,stairs=STAIRS,hole=HOLE1,mv=[dict(z=Z[q['z']],kind=q['kind'],amt=round(float(q['amt']),3),name=q['name'],rot=q['rot'],room=np.round(q['room'],2).tolist(),**{k:np.round(q[k],4).tolist() for k in('piv','spot','front')}) for q in mvs],T=Lx.T,SX=SX,DW=DW,DH=DH,extra=[[Z[e[0]],*e[1:]] for e in EXTRA],sw=[list(SWITCH[z]) for z in Z],lampc=[list(LAMPC[z]) for z in Z],secc=[list(SECC[z]) for z in Z],start=START,live=dict(LIVE,rock=[Z[LIVE['rock'][0]],*LIVE['rock'][1:]]),cols=[[Z[c[0]],*[round(float(x),3) for x in c[1:7]],LP[c[7]][0]] for c in cols])
+    open(O+'world.bin','wb').write(gz:=gzip.compress(bytes(B.b),9,mtime=0)); W['sheets'],tb=sheets(); W['bytes']=len(gz)+tb+lmb+sum(os.path.getsize(f) for f in glob.glob(O+'mamie/*')); json.dump(W,open(O+'world.json','w'),separators=(',',':'))
     from pack import pack; print(pack())
     print({f:round(os.path.getsize(O+f)/1e6,1) for f in os.listdir(O)},'materials',len(mats),'draws',len(W['stat'])+len(W['pan']))

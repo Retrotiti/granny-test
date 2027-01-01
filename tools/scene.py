@@ -8,6 +8,7 @@ def xf(p,n,rot,sc,pos,ex):
     M=R('y',rot)
     if ex.get('flat'): M=M@R('x',90)
     if ex.get('hang'): M=M@R('x',90)
+    if ex.get('lean'): M=M@R('x',ex['lean'])
     return p@M.T*sc+np.array(pos),n@M.T
 parts=[];low=[];cols=[];mvs=[]   # mvs: drawers, doors and lids of the furniture
 for (z,m),(p,n,u,l,i) in H['vert'].items(): parts.append(dict(z=z,m='@'+m,p=p,n=n,u=u,i=i,prop=-1,t=(1,1,1)))
@@ -25,6 +26,7 @@ for k,(name,z,x,y,zz,rot,sc,col,ex) in enumerate(LP):
     for g in range(int(d['g'].max())+1 if mov else 1):
         for q,mn in enumerate(mats):
             t=d['i'][(d['m']==q)&(d['g']==g if mov else True)]
+            t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]   # flattened triangles would crash the light calculation
             if len(t)==0 or mn in SKIP: continue
             us,inv=np.unique(t,return_inverse=True); parts.append(dict(z=z,m=name+'|'+mn,p=p[us],n=n[us],u=d['u'][us],i=inv.reshape(-1,3),prop=k,t=ex.get('tint',(1,1,1)),fix=ex.get('fix',0),**({'mv':M0+g-1} if g else {}),**({'body':1} if mov and not g else {})))
     lp,_=xf(d['lp'],d['lp']*0,rot,sc,(x,y,zz),ex)

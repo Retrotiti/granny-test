@@ -1,25 +1,25 @@
 // House logic without any graphics: walls, floors, doors, sight lines, path finding, sound distance.
 export class World {
-  constructor(plan) {
+  constructor(plan, more = []) {
     this.P = plan; const T = plan.T; this.boxes = []; this.doors = []; const R = plan.rect; this.floors = {}; 
     for (const z in R) this.floors[z] = R[z][4];
     const add = (x0, x1, y0, y1, z0, z1, o = {}) => { const b = { x0, x1, y0, y1, z0, z1, ...o }; this.boxes.push(b); return b; };
     // walls with their openings
-    const walls = {}; const wall = (ax, c, a0, a1, y0, y1) => { const k = ax + c + '|' + y0 + '|' + a0; if (walls[k]) return; walls[k] = 1; const ops = [];
+    const walls = {}; const wall = (ax, c, a0, a1, y0, y1) => { const k = ax + c + '|' + y0 + '|' + a0 + '|' + a1; if (walls[k]) return; walls[k] = 1; const ops = [];
       for (const d of plan.doors) if (d[1] === ax && Math.abs(d[2] - c) < .01 && Math.abs(d[4] - y0) < .01) ops.push([d[3] - plan.DW / 2, d[3] + plan.DW / 2, y0 + plan.DH]);
-      if (ax === 'z' && c === 9 && y0 === 0) ops.push([plan.front.x - plan.front.w / 2, plan.front.x + plan.front.w / 2, 2.12]); if (ax === 'z' && c === 9 && y0 < -1) ops.push([plan.gdoor.x - plan.gdoor.w / 2, plan.gdoor.x + plan.gdoor.w / 2, y0 + 2.2]);
+      if (ax === 'z' && c === plan.front.z && y0 === 0) ops.push([plan.front.x - plan.front.w / 2, plan.front.x + plan.front.w / 2, 2.12]); if (ax === 'z' && c === plan.gdoor.z && y0 < -1) ops.push([plan.gdoor.x - plan.gdoor.w / 2, plan.gdoor.x + plan.gdoor.w / 2, y0 + 2.2]);
       const inr = ops.filter(o => o[0] > a0 - .01 && o[1] < a1 + .01).sort((p, q) => p[0] - q[0]); let p = a0; const put = (u, v, l, h) => { if (v - u > .01 && h - l > .01) ax === 'x' ? add(c - T, c + T, l, h, u, v, { wall: 1 }) : add(u, v, l, h, c - T, c + T, { wall: 1 }); };
       for (const o of inr) { put(p, o[0], y0, y1); put(o[0], o[1], o[2], y1); p = o[1]; } put(p, a1, y0, y1); };
     for (const z in R) { const [x0, x1, z0, z1, y0, y1] = R[z]; const Y1 = y0 === 3 ? 5.6 : y0 + 2.95; wall('x', x0, z0, z1, y0, Y1); wall('x', x1, z0, z1, y0, Y1); wall('z', z0, x0, x1, y0, Y1); wall('z', z1, x0, x1, y0, Y1); }
     // stairs: closed side in the hall, cellar stair walls, landing railing
     const S = plan.SX; for (let i = 0; i < 9; i++) { const a = 6.6 - 4.2 * i / 9, b = 6.6 - 4.2 * (i + 1) / 9; const h = (6.6 - b) / 4.2 * 3; add(S - .04, S + .02, 0, Math.min(h + .95, 2.95), b, a, { rail: 1 }); add(S - .05, S + .02, -2.9, 0, b, a, { wall: 1 }); }
     add(0, S - .05, -2.9, -.35, 2.3, 2.37, { wall: 1 }); add(S, S + .08, 3, 3.98, 2.4, 5.55, { rail: 1 }); add(0, S + .08, 3, 3.98, 5.5, 5.58, { rail: 1 }); add(1.05, S + .02, 0, 2.95, 2.33, 2.47, { wall: 1 }); add(0, .07, 0, 2.06, 2.33, 2.47, { wall: 1 }); add(0, S, 2.06, 2.95, 2.33, 2.47, { wall: 1 });
-    add(plan.chute.box[0], plan.chute.box[1], 0, 2.75, 0, plan.chute.box[3], { wall: 1 }); add(4.82, 6.38, 0, 1.2, 4.47, 4.78, {}); add(7.5, 9.35, 0, .92, .07, .64, {}); add(5.0, 5.6, -2.9, -2.9, 0, 0, {});
+    for (const e of plan.extra) add(e[1], e[2], e[3], e[4], e[5], e[6], e[7].includes('w') ? { wall: 1 } : { low: e[4] - e[3] < 1.15, prop: 'built', under: e[7].includes('u') });
     // furniture
-    const thin = { dining_table: .74, CoffeeTable_01: .4 }; for (const c of plan.cols) { const n = c[7]; add(c[1] + .03, c[4] - .03, c[2], c[5], c[3] + .03, c[6] - .03, { prop: n, low: c[5] - c[2] < 1.15, under: n === 'dining_table' || n.includes('bed') || n === 'GothicBed_01' }); }
+    for (const c of plan.cols) { const n = c[7]; add(c[1] + .03, c[4] - .03, c[2], c[5], c[3] + .03, c[6] - .03, { prop: n, low: c[5] - c[2] < 1.15, under: n === 'dining_table' || n.includes('bed') || n === 'GothicBed_01' }); }
     plan.doors.forEach((d, i) => { const ax = d[1], c = d[2], a = d[3], y = d[4]; const w = plan.DW / 2; const o = { i, id: d[0], ax, c, a, y, za: d[5], zb: d[6], hinge: d[7], dir: d[8], ang: 0, target: 0, open: 0 }; o.x = ax === 'x' ? c : a; o.z = ax === 'x' ? a : c; o.box = ax === 'x' ? { x0: c - .05, x1: c + .05, y0: y, y1: y + plan.DH, z0: a - w, z1: a + w, door: o } : { x0: a - w, x1: a + w, y0: y, y1: y + plan.DH, z0: c - .05, z1: c + .05, door: o }; this.doors.push(o); });
-    this.front = { x0: plan.front.x - .55, x1: plan.front.x + .55, y0: 0, y1: 2.15, z0: 8.93, z1: 9.07, wall: 1 }; this.boxes.push(this.front); add(plan.gdoor.x - 1.7, plan.gdoor.x + 1.7, -2.9, -.6, 8.9, 9.1, { wall: 1 });
-    this.hash(); this.buildNav();
+    this.front = { x0: plan.front.x - .55, x1: plan.front.x + .55, y0: 0, y1: 2.15, z0: plan.front.z - .07, z1: plan.front.z + .07, wall: 1 }; this.boxes.push(this.front); add(plan.gdoor.x - 1.7, plan.gdoor.x + 1.7, -2.9, -.6, plan.gdoor.z - .1, plan.gdoor.z + .1, { wall: 1 });
+    this.boxes.push(...more); this.hash(); this.buildNav();
   }
   hash() { this.grid = new Map(); const C = 1; this.boxes.forEach((b, i) => { for (let x = Math.floor(b.x0 - .5); x <= Math.floor(b.x1 + .5); x++) for (let z = Math.floor(b.z0 - .5); z <= Math.floor(b.z1 + .5); z++) { const k = x * 100 + z; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(b); } }); }
   near(x, z) { return this.grid.get(Math.floor(x) * 100 + Math.floor(z)) || []; }
@@ -29,7 +29,11 @@ export class World {
     if (x < S + .02 && z <= 6.6 && z >= 2.4) { t((6.6 - z) / 4.2 * 3); t(-(z - 2.4) / 4.2 * 2.9); if (z > 5.5) t(3); } else { t(0); t(3); t(-2.9); }
     return best === null ? -2.9 : best;
   }
-  zone(x, y, z) { const S = this.P.SX; if (y < -.35) return 6; if (y > 2.0) { if (x < 3.4) return 1; return z > 4.4 ? 0 : 2; } if (x < S && z > 2.4 && z < 6.6 && y < -.02) return 6; if (x < 3.4) return 3; return z > 4.4 ? 4 : 5; }
+  // which room is this? by floor first, then the rectangle (or the closest one, for a point inside a wall)
+  zone(x, y, z) {
+    const S = this.P.SX; if (x < S && z > 2.4 && z < 6.6) return y < -.02 ? 6 : y > 2.0 ? 1 : 3; const L = this.byFloor ??= [-2.9, 0, 3].map(h => Object.entries(this.P.rect).filter(r => r[1][4] === h).map(([k, r]) => [+k, r])); let best = -1, bd = 1e9;
+    for (const [k, r] of L[y < -.35 ? 0 : y > 2.0 ? 2 : 1]) { const d = Math.max(r[0] - x, x - r[1], r[2] - z, z - r[3]); if (d <= 0) return k; if (d < bd) { bd = d; best = k; } } return best;
+  }
   // push a round body out of walls and furniture
   collide(p, r, h, opt = {}) {
     for (let it = 0; it < 3; it++) { let hit = false; const L = this.near(p.x, p.z); const t = (b) => { if (b.y1 < p.y + .28 || b.y0 > p.y + h) return; const cx = Math.max(b.x0, Math.min(p.x, b.x1)), cz = Math.max(b.z0, Math.min(p.z, b.z1)); let dx = p.x - cx, dz = p.z - cz; const d2 = dx * dx + dz * dz; if (d2 >= r * r) return; hit = true;
@@ -45,7 +49,7 @@ export class World {
     for (const d of this.doors) if (d.open < .3 && this.seg(d.box, ax, ay, az, dx, dy, dz)) return false; return true;
   }
   buildNav() {
-    const C = this.C = .2, NX = this.NX = 47, NZ = this.NZ = 45; this.L = [-2.9, 0, 3]; const N = NX * NZ * 3; this.free = new Uint8Array(N + 64); this.pos = new Float32Array((N + 64) * 3); this.links = new Map(); this.cost = new Float32Array(N + 64).fill(1); this.doorAt = new Map();
+    const C = this.C = .2, NX = this.NX = Math.round(Math.max(...Object.values(this.P.rect).map(r => r[1])) / C), NZ = this.NZ = Math.round(Math.max(...Object.values(this.P.rect).map(r => r[3])) / C); this.L = [-2.9, 0, 3]; const N = NX * NZ * 3; this.free = new Uint8Array(N + 64); this.pos = new Float32Array((N + 64) * 3); this.links = new Map(); this.cost = new Float32Array(N + 64).fill(1); this.doorAt = new Map();
     // a cell whose middle is a little too close to something is moved aside, by half a cell at most: this is how she gets through every gap the player gets through
     const S = this.P.SX, hit = (x, y, z, r) => { for (const b of this.near(x, z)) { if (b.y1 < y + .28 || b.y0 > y + 1.58) continue; const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)), d = Math.hypot(x - cx, z - cz); if (d < r - 1e-4) return [x - cx, z - cz, d]; } return null; };
     const fit = (x, y, z) => { const p = [x, z]; for (let k = 0; k < 6; k++) { const h = hit(p[0], y, p[1], .232); if (!h) return p; if (h[2] < 1e-4) return null; const s = (.234 - h[2]) / h[2]; p[0] += h[0] * s; p[1] += h[1] * s; if (Math.abs(p[0] - x) > .1 || Math.abs(p[1] - z) > .1) return null; } return null; };

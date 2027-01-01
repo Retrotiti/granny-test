@@ -1,35 +1,19 @@
-"""Light already calculated for each piece, and the list of points that still need it.
-light0.npz = first full calculation; light_<pass>.npz = pieces added or changed since (made by bake_new.py)."""
+"""Light already calculated for each piece (see bake.py), and the list of points that still need it.
+Each pass has its folder in work/light/: light.npz (one entry per piece) and room_<letter>.npy (walls, floor and ceiling)."""
 import os,pickle
 from scene import *
 PASS=('lampD','lampI','other','ao')
-def old_parts():
-    "light of the first version, by piece, and by point for the mouldings (big groups where only some planks changed)"
-    L=np.load(S+'light0.npz'); D={}
-    for k in L.files: h,p=k.split('|'); D.setdefault(h,{})[p]=L[k]
-    V={}
-    for (z,m),(p,n,u,l,i) in pickle.load(open(S+'house0.pkl','rb'))['vert'].items():
-        h=key(dict(z=z,m='@'+m,p=p)); V[z,'@'+m]=({(*q,*w):j for j,(q,w) in enumerate(zip(np.round(p,3).tolist(),np.round(n,2).tolist()))},D[h])
-    return D,V
-def light(use_new=True):
-    "one entry per piece: {pass: array (points,3)}; nan where nothing is known yet"
-    D,V=old_parts(); K1=pickle.load(open(S+'light1.pkl','rb')) if use_new and os.path.exists(S+'light1.pkl') else {}; N={p:dict(np.load(S+f'light_{p}.npz')) if use_new and os.path.exists(S+f'light_{p}.npz') else {} for p in PASS}; out=[]
+def folder(p,fast=False): d=S+f'light{"_f" if fast else ""}/{p}/'; os.makedirs(d,exist_ok=True); return d
+def light(p,fast=False):
+    "one array (points,3) per piece; nan where nothing is known yet"
+    d=folder(p,fast); D=dict(np.load(d+'light.npz')) if os.path.exists(d+'light.npz') else {}; G=pickle.load(open(d+'geo.pkl','rb')) if os.path.exists(d+'geo.pkl') else {}; out=[]
     for a in parts:
-        h=key(a); e={}; same=None; near=None
-        for p in PASS:
-            if h in N[p]: e[p]=N[p][h].astype(float); continue
-            if h in D and not(p=='other' and a['z'] in 'AK'): e[p]=D[h][p].astype(float); continue
-            r=np.full((len(a['p']),3),np.nan)
-            if (a['z'],a['m']) in V and not(p=='other' and a['z'] in 'AK') and a.get('mv') is None:
-                ix,d=V[a['z'],a['m']]; 
-                if same is None: same=np.array([ix.get((*q,*w),-1) for q,w in zip(np.round(a['p'],3).tolist(),np.round(a['n'],2).tolist())])
-                r[same>=0]=d[p][same[same>=0]]
-            q=K1.get((a['z'],a['m'],a.get('mv')))
-            if q and np.isnan(r).any():   # a piece that only moved by a few millimetres keeps its light
-                if near is None: from scipy.spatial import cKDTree; c=max(q,key=lambda c:-abs(len(c[0])-len(a['p']))); dd,ii=cKDTree(np.c_[c[0],c[1]*.05]).query(np.c_[a['p'],a['n']*.05]); near=(c,ii,dd<.009)
-                c,ii,ok=near; w=ok&np.isnan(r[:,0]); r[w]=c[2][p][ii[w]]
-            e[p]=r
-        out.append(e)
+        h=key(a); r=np.full((len(a['p']),3),np.nan)
+        if h in D: r=D[h].astype(float)
+        elif (a['z'],a['m'],a.get('mv')) in G and a['prop']<0:   # mouldings: big groups where only some planks changed keep the light of the others
+            h0,p0,n0=G[a['z'],a['m'],a.get('mv')]; ix={(*q,*w):j for j,(q,w) in enumerate(zip(np.round(p0,3).tolist(),np.round(n0,2).tolist()))}; s=np.array([ix.get((*q,*w),-1) for q,w in zip(np.round(a['p'],3).tolist(),np.round(a['n'],2).tolist())]); r[s>=0]=D[h0][s[s>=0]]
+        out.append(r)
     return out
-if __name__=='__main__':
-    E=light(False); print({p:int(sum(np.isnan(e[p][:,0]).sum() for e in E)) for p in PASS},'points to calculate'); E=light(); print({p:int(sum(np.isnan(e[p][:,0]).sum() for e in E)) for p in PASS},'left')
+def save(p,E,fast=False):
+    d=folder(p,fast); np.savez(d+'light.npz',**{key(a):e.astype('f2') for a,e in zip(parts,E)}); pickle.dump({(a['z'],a['m'],a.get('mv')):(key(a),a['p'],a['n']) for a in parts if a['prop']<0},open(d+'geo.pkl','wb'))
+if __name__=='__main__': print({p:int(sum(np.isnan(e[:,0]).sum() for e in light(p))) for p in PASS},'points to calculate')

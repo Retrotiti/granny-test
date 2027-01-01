@@ -2,12 +2,13 @@
 from paths import ROOT,WORK
 import bpy,sys,glob,os,json,numpy as np
 S=WORK+''; A=S+'cc0/files/'; os.makedirs(S+'props',exist_ok=True)
-from layout import P,MOVE,CLOSED,PUSH,DROP
+from layout import P,FIX,MOVE,CLOSED,PUSH,DROP
 extra=['Chandelier_01','Chandelier_03','Chandelier_02','caged_hanging_light','hanging_industrial_lamp','Lantern_01','crowbar_01','bolt_cutters_01','metal_jerrycan','bolt_action_rifle_7_62','vintage_flashlight','ceramic_vase_01','painted_wooden_nightstand','Rockingchair_01']
-names=sorted({p[0] for p in P}|set(extra)); k,n=int(sys.argv[1]),int(sys.argv[2])
-if len(sys.argv)>3: names=[sys.argv[3]]
+names=sorted({p[0] for p in P+FIX}|set(extra)); k,n=int(sys.argv[1]),int(sys.argv[2])
+if len(sys.argv)>3: names=sorted({q for q in names if not os.path.exists(S+f'props/{q}.npz')}) if sys.argv[3]=='new' else [sys.argv[3]]   # new: only what is missing
 TGT={'covered_car':7000,'GothicBed_01':7000,'GothicCabinet_01':6000,'old_bed_frame':7000,'wheelchair_01':7000,'spinning_wheel_01':6000,'Chandelier_01':5000,'Chandelier_02':5000,'Chandelier_03':5500,'vintage_cabinet_01':6000,'treasure_chest':5000,'Lantern_01':4000,'Rockingchair_01':5000,'electric_stove':4000,'tea_set_01':4500,'wooden_bookshelf_worn':4500,'steel_frame_shelves_03':4000,'bolt_action_rifle_7_62':4000,'GothicCommode_01':3900,'ArmChair_01':4500,'Sofa_01':4100,
-'mantel_clock_01':1500,'brass_vase_01':900,'alarm_clock_01':1200,'hanging_picture_frame_03':700,'fancy_picture_frame_02':2200,'ornate_mirror_01':2000,'brass_candleholders':3500,'marble_bust_01':3000,'crowbar_01':900,'brass_pan_01':700,'brass_pot_01':900,'pot_enamel_01':900,'vintage_electric_kettle':1800,'antique_ceramic_vase_01':1200,'ceramic_vase_01':1200,'wooden_broom':1200,'vintage_flashlight':1500}
+'mantel_clock_01':1500,'brass_vase_01':900,'alarm_clock_01':1200,'hanging_picture_frame_03':700,'fancy_picture_frame_02':2200,'ornate_mirror_01':2000,'brass_candleholders':3500,'marble_bust_01':3000,'crowbar_01':900,'brass_pan_01':700,'brass_pot_01':900,'pot_enamel_01':900,'vintage_electric_kettle':1800,'antique_ceramic_vase_01':1200,'ceramic_vase_01':1200,'wooden_broom':1200,'vintage_flashlight':1500,
+'WoodenChair_01':4200,'painted_wooden_chair_02':1246,'gallinera_table':2600,'vintage_wooden_drawer_01':3600,'small_wooden_table_01':1200,'round_wooden_table_01':2600,'side_table_tall_01':1400,'brass_vase_03':700,'gothic_statue':6000,'horse_head':2000,'bull_head':3000,'carved_wooden_elephant':900,'ceramic_vase_02':700,'vintage_microscope':2600,'scandinavian_masonry_heater':3600,'brass_goblets':2000,'carrot_cake':1500,'metal_jug':900,'ceramic_pot':1300,'lantern_chandelier_01':4200,'industrial_pipe_lamp':2200,'plunger':500,'rusted_spade_01':800,'bench_vice_01':1800,'old_drill_press':3600,'handsaw_wood':600,'wooden_axe_02':500,'wooden_hammer_01':500,'metal_toolbox':2400,'wicker_basket_01':1400,'wicker_basket_02':1600,'CheeseBox_01':500,'rubber_duck_toy':700,'Ukulele_01':1500,'dirty_football':600,'vintage_crutches_01':1500,'medical_box':1400,'rusted_wheel_rim_01':1300,'hand_truck':2400,'tool_cart':4200,'wooden_stool_01':1200}
 ONLY={p[0]:p[8]['only'] for p in P if 'only' in p[8]}; CLOSE={p[0] for p in P if p[8].get('closed')}|{'vintage_cabinet_01'}
 def tris(o,ratio,ang=42):
     m=o.modifiers.new('d','DECIMATE'); m.ratio=ratio; m.use_collapse_triangulate=True

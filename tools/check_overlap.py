@@ -1,13 +1,13 @@
 """Finds surfaces lying exactly on top of each other (they flicker when the camera moves). Exits with 1 if any is found.
 Only places that a player can really see are kept: a clear line from one of many points of view spread over the rooms.
 usage: python check_overlap.py [smallest area in cm2, default 30]"""
-import sys,json,numpy as np
+import sys,gzip,json,numpy as np
 import bpy; from mathutils import Vector; from mathutils.bvhtree import BVHTree
 from paths import ROOT
 G=.01; EPS=.0004; MIN=float(sys.argv[1]) if len(sys.argv)>1 else 30.
 EYE=[0]
 def load():
-    W=json.load(open(ROOT+'game/data/world.json')); b=open(ROOT+'game/data/world.bin','rb').read(); T=[]
+    W=json.load(open(ROOT+'game/data/world.json')); b=gzip.decompress(open(ROOT+'game/data/world.bin','rb').read()); T=[]
     for k,d in enumerate(W['stat']+W['pan']):
         if W['mats'][d['m']].get('k') in('glass','bulb','flame'): continue
         p=np.frombuffer(b,'<u2',d['nv']*4,d['p']).reshape(-1,4)[:,:3]/65535*np.array(d['pr'])+np.array(d['pl']); i=np.frombuffer(b,'<u4' if d['nv']>65535 else '<u2',d['ni'],d['i']).reshape(-1,3); n=np.frombuffer(b,'i1',d['nv']*4,d['n']).reshape(-1,4)[:,:3]/127.
