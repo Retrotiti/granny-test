@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 1er janvier 2027, après la livraison du regard devant l'armoire et du bouton d'action. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 1er janvier 2027, après la livraison de la coupure de courant et des pièges à désarmer. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -48,9 +48,9 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 
 Petite limite connue : depuis la voiture, deux endroits près de l'escalier du garage restent cachés.
 
-## 5. Dernière livraison : elle fixe l'armoire, bouton d'action
+## 5. Dernières livraisons
 
-Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du regard et du nouveau bouton.
+Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du regard, du bouton d'action, de la coupure de courant et des pièges à désarmer.
 
 **Le regard** (`game/js/ai.js`) : envie `{ k: 'stare', h }`, compteur `stareT` (3,2 à 4,6 s), tête penchée `peer`, délai `stareGap` (70 à 150 s) entre deux arrêts.
 - `wardrobe()` choisit une armoire proche, par la distance et le hasard seulement. **Ne jamais y tester si le joueur est dedans.** `before()` donne l'endroit où elle se place.
@@ -60,15 +60,27 @@ Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du 
 
 **Le bouton d'action** (`#bUse`, la main) est à gauche du bouton « s'accroupir », toujours à la même place, pâle quand il n'y a rien à faire. Il remplace l'ancien bouton du milieu : `#useT` n'est plus qu'un texte (« Ouvrir », « Prendre : ... »). Lancer est à gauche de la main, tirer au-dessus.
 
+**La coupure de courant** (`main.js` : `powerCut()`, `power()`) : quand le délai est passé, 4 éclairs sur 10 coupent le courant : au plus tôt 80 s après le début puis 170 à 250 s après la précédente, pendant 15 à 20 s. Pas en « Nuit noire ».
+- `S.cut` est le temps restant. `S.lamps` ne change pas : il garde la place des interrupteurs. Une pièce est éclairée si `S.lamps[z] && !(S.cut > 0)`.
+- Mamie voit moins bien aussi, et n'accuse pas le joueur (`S.blackout`). Il y a plus d'éclairs et un peu de lumière bleue (`S.dark`) pour se repérer.
+
+**Désarmer un piège** (`disarm()`, `DISARM` = 2,8 s) : accroupi, sans bouger, l'anneau se remplit autour de la main. Un pas ou se relever annule. Petit bruit à la fin (4 m). Les pièges n'existent qu'à partir du niveau normal.
+
+`tests/power.mjs` vérifie les deux et fait les photos (`work/pw-*.png`).
+
 ### Idées gardées pour plus tard
 
-L'utilisateur a demandé de les garder. **Ce n'est pas encore un accord pour les faire** : attendre qu'il en choisisse une. Chacune tient en moins de 10 minutes.
-1. Elle fait semblant de partir : après une fouille, elle quitte la pièce, puis revient parfois quelques secondes plus tard (hasard seul, jamais parce que le joueur est là).
-2. Elle toque à l'armoire : trois coups lents pendant qu'elle fixe la fente, même si l'armoire est vide.
-3. Le cœur dans la main : le téléphone vibre comme un cœur quand elle approche, de plus en plus vite.
-4. Elle éteint en partant : parfois, elle coupe la lumière de la pièce qu'elle vient de fouiller.
-5. Boutons à ta main : réglages de la taille et du côté (droitier ou gaucher).
-6. Vos records : meilleur temps par joueur et par niveau sur l'écran de fin.
+L'utilisateur a demandé de les garder. **Ce n'est pas encore un accord pour les faire** : attendre qu'il en choisisse une. Chacune tient en 10 minutes environ. Garder les numéros : il les utilise pour choisir (9 et 10 sont faites).
+- 1\. Elle fait semblant de partir : après une fouille, elle quitte la pièce, puis revient parfois quelques secondes plus tard (hasard seul, jamais parce que le joueur est là).
+- 2\. Elle toque à l'armoire : trois coups lents pendant qu'elle fixe la fente, même si l'armoire est vide.
+- 3\. Le cœur dans la main : le téléphone vibre comme un cœur quand elle approche, de plus en plus vite.
+- 4\. Elle éteint en partant : parfois, elle coupe la lumière de la pièce qu'elle vient de fouiller.
+- 5\. Boutons à ta main : réglages de la taille et du côté (droitier ou gaucher).
+- 6\. Vos records : meilleur temps par joueur et par niveau sur l'écran de fin.
+- 7\. Mamie aveugle : un mode au menu, elle ne voit rien mais entend beaucoup mieux. À jouer avec le vrai micro. La plus grosse de la liste.
+- 8\. Entrouvrir une porte : accroupi, la main ouvre la porte d'un petit peu, sans bruit, pour regarder.
+- 11\. Le téléphone de l'entrée sonne : une ou deux fois par partie, et Mamie va voir.
+- 12\. Le carnet : l'écran de pause montre où en sont les deux sorties (planches, chaîne, clé, batterie, essence).
 
 ## 6. Livrer un changement
 
@@ -87,6 +99,7 @@ Servir le jeu : `python3 -m http.server 8123 --bind 127.0.0.1 -d game`. Playwrig
 | Commande | Ce qu'elle vérifie |
 |---|---|
 | `node tests/stare.mjs` | elle fixe l'armoire sans tricher |
+| `node tests/power.mjs` | coupure de courant, pièges à désarmer |
 | `node tests/hides.mjs h2 h5` | on voit Mamie depuis les cachettes |
 | `node tests/peek.mjs h2,h5 0 -0.8 0.8` | photos depuis les cachettes, tête tournée |
 | `node tests/stuck.mjs` | Mamie n'est jamais bloquée, visite toute la maison |
