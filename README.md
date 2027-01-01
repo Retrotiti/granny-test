@@ -1,6 +1,6 @@
 # Mamie t'entend
 
-Jeu d'horreur en 3D, jouable dans Chrome sur téléphone. Tu es enfermé chez Mamie : cinq jours pour sortir, à tour de rôle sur le même téléphone. Elle porte une lanterne, et elle t'entend vraiment, par le micro. Rien n'est enregistré.
+Jeu d'horreur en 3D, jouable dans Chrome sur téléphone. Tu es enfermé chez Mamie : cinq jours pour sortir, à tour de rôle sur le même téléphone. Elle porte une lanterne, et elle t'entend vraiment, par le micro. Rien n'est enregistré. De loin, c'est une gentille mamie. De près, beaucoup moins.
 
 ## Jouer depuis ce dossier
 
@@ -15,7 +15,7 @@ Puis ouvrir `http://localhost:8123` dans Chrome. Le micro ne marche que sur `loc
 
 Le dépôt est prêt pour GitHub Pages : dans *Settings → Pages*, choisir la branche `main` et le dossier `/ (root)`, puis *Save*. Ouvrir ensuite l'adresse donnée dans Chrome, menu ⋮, *Ajouter à l'écran d'accueil*. Le jeu s'ouvre alors sans aucune barre.
 
-À la première ouverture, `game/sw.js` range tout le jeu dans le téléphone (environ 48 Mo) : ensuite, il marche sans internet. **Après chaque changement dans `game/`, lancer `python tools/offline.py`** avant d'enregistrer, sinon les téléphones ne reçoivent pas la mise à jour.
+À la première ouverture, `game/sw.js` range tout le jeu dans le téléphone (environ 55 Mo) : ensuite, il marche sans internet. **Après chaque changement dans `game/`, lancer `python tools/offline.py`** avant d'enregistrer, sinon les téléphones ne reçoivent pas la mise à jour.
 
 ## Ce qu'il y a ici
 
@@ -35,7 +35,11 @@ Les outils lisent et écrivent dans `work/`, un dossier de travail qui n'est **p
 Il faut Python 3.13 avec `numpy scipy pillow bpy==5.3.1 piper-tts==1.9.3`, et `ffmpeg`.
 
 1. **Décors et matières** : `bash tools/list.sh <catégorie>` pour chaque catégorie citée dans `tools/pick.py` (par exemple `models-furniture`), puis `python tools/pick.py`. Source : dépôts `zuujis-cc0/polyhaven-*`, à ranger dans `work/cc0/`.
-2. **Mamie** : copier `ffunch/vrm-avatar-maker` dans `work/vrm/` et `makehumancommunity/makehuman` dans `work/mh/`, puis lancer `granny.py`, `granny_tex.py`, `granny_view.py`, `paint.py` (les portraits).
+2. **Mamie** : copier `ffunch/vrm-avatar-maker` dans `work/vrm/` et `makehumancommunity/makehuman` dans `work/mh/`. Elle a deux corps en un, la gentille et la morte, faits avec les mêmes points : le jeu passe de l'un à l'autre (`twoFaces` dans `main.js` règle les distances). Lancer dans l'ordre, en ajoutant `numba opencv-headless` à Python :
+   - `mamie_build.py` sculpte et peint les deux visages (`mamie.py`, `mamie_face.py` et `mamie_paint.py` lui servent de base) ;
+   - `mamie_mat.py` peint les yeux, les dents et les cheveux, `mamie_cloth.py` fabrique les pièces du corps et les habits (avec `mamie_parts.py`), `mamie_dress.py` les peint ;
+   - `mamie_pack.py` range le tout dans `game/data/mamie/` ;
+   - `mamie_view.py` fait un portrait pour contrôler, `paint.py` en tire les tableaux de la maison, `icon.py` l'icône.
 3. **Maison** : `house.py`, puis `props.py 0 1`.
 4. **Lumière** : `bake.py` avec `ao`, `lampD`, `lampI`, puis `other`. C'est l'étape longue, plus d'une heure. Ajouter `fast` donne un brouillon rapide. Ensuite, si on ne change que quelques pièces, `bake_new.py <passe> [pièces]` ne calcule que ce qui a changé (`light.py` dit ce qui manque).
 5. **Casserole** : `python tools/pot.py` efface les flammes peintes (le jeu a de vraies flammes).

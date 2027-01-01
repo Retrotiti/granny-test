@@ -42,8 +42,8 @@ export class Engine {
     this.face = [[[1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 1, 0]], [[0, 1, 0], [0, 0, 1]], [[0, -1, 0], [0, 0, 1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]].map(([f, u]) => { const F = new T.Vector3(...f), U = new T.Vector3(...u), R = new T.Vector3().crossVectors(F, U); return { F, U, R, q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(R, U, F.clone().negate())) }; });
     const fc = (near) => { const c = new T.PerspectiveCamera(90, 1, near, 12); c.layers.enableAll(); return c; }; this.lanCam = fc(.05); this.lampCam = fc(.1); this.lanN = 0; this.lanOn = false; this.cl = [];
     this.shS = new T.Scene(); this.shS.matrixWorldAutoUpdate = false; this.scene.matrixWorldAutoUpdate = false; this.SG = new T.Group(); this.SG.matrixAutoUpdate = false; this.scene.add(this.SG);
-    this.distM = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SH.DYN_V, fragmentShader: SH.DIST_F, uniforms: { uO: { value: v3() } }, side: T.DoubleSide });
-    this.depM = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SH.DYN_V, fragmentShader: SH.DEPTH_F, side: T.DoubleSide });
+    this.distM = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SH.SHADOW_V, fragmentShader: SH.DIST_F, uniforms: { uO: { value: v3() }, uDead: { value: 0 } }, side: T.DoubleSide });
+    this.depM = new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SH.SHADOW_V, fragmentShader: SH.DEPTH_F, uniforms: { uDead: { value: 0 } }, side: T.DoubleSide });
     this.sunCam = new T.OrthographicCamera(-6, 6, 5, -5, .5, 24); this.sunCam.layers.enableAll(); this.sunSig = 0;
     this.torCam = new T.PerspectiveCamera(62, 1, .12, 14); this.torCam.layers.enableAll();
     // full-screen passes
@@ -68,7 +68,7 @@ export class Engine {
     const total = 1; const got = {}; const sizes = {}; const W = this.W_ = await grab('world.json', 'json');
     const rep = () => { let s = 0; for (const k in got) s += got[k]; onp(Math.min(.62, s / (W.bytes || 2.6e7) * .62), 'Ouverture de la maison'); };
     const g = (u) => grab(u, 'bin', n => { got[u] = n; rep(); });
-    const pics = Promise.all(W.sheets.map(g)), lmb = Promise.all(W.lm.map(L => Promise.all(L.map(g)))); pics.catch(() => 0); lmb.catch(() => 0); this.bin = await g('world.bin'); this.G.uRng.value = W.rng;
+    const pics = Promise.all(W.sheets.map(g)), lmb = Promise.all(W.lm.map(L => Promise.all(L.map(g)))); const her = this.herFiles(g); pics.catch(() => 0); lmb.catch(() => 0); her.catch(() => 0); this.bin = await g('world.bin'); this.G.uRng.value = W.rng;
     W.avg.forEach((a, i) => { this.G.uAvg.value[i].set(a[1], a[2], 0); this.G.uAvg2.value[i].set(a[3], a[4]); });
     for (const [z, p] of Object.entries(W.plan.lamps)) this.G.uLampP.value[z].fromArray(p); for (let z = 0; z < 7; z++) { const s = W.plan.sec[z]; if (s) this.G.uSecP.value[z].set(s[0], s[1], s[2]); else this.G.uSecP.value[z].set(0, -50, 0); this.G.uSecG.value[z].copy(this.G.uSecP.value[z]); }
     // textures
@@ -83,7 +83,17 @@ export class Engine {
     // static meshes
     for (const d of W.stat) this.addStatic(d, null); for (const d of W.pan) this.addStatic(d, lms[d.z]);
     for (const [z, d] of Object.entries(W.cast)) { const ge = this.geo(d, true); const m = new T.Mesh(ge, this.distM); m.matrixAutoUpdate = false; m.zone = +z; this.castM[z] = m; }
-    this.panes(); onp(.96, 'Mamie se réveille'); return W;
+    this.panes(); onp(.95, 'Mamie se réveille'); await this.herBody(await her); return W;
+  }
+  // Mamie has her own files: every part in two states, and the pictures of both
+  async herFiles(g) { const J = await grab('mamie/mamie.json', 'json'), n = Object.keys(J.tex), [bin, ...pic] = await Promise.all([g('mamie/mamie.bin'), ...n.map(k => g('mamie/m_' + k + '.webp'))]); return { J, bin, n, pic }; }
+  async herBody({ J, bin: b, n, pic }) {
+    const raw = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, tx = {}, an = Math.min(8, this.r.capabilities.getMaxAnisotropy()); let qi = 0;
+    const work = async () => { while (qi < n.length) { const i = qi++, [w, h] = J.tex[n[i]], k = w < 300 ? 1 : this.q.tex[/_n[ab]?$/.test(n[i]) ? 1 : 0], im = await createImageBitmap(new Blob([pic[i]], { type: 'image/webp' }), k === 1 ? raw : { ...raw, resizeWidth: w * k | 0, resizeHeight: h * k | 0, resizeQuality: 'medium' }); pic[i] = null; const t = new T.Texture(im); t.flipY = false; t.premultiplyAlpha = false; t.wrapS = t.wrapT = T.RepeatWrapping; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = an; t.needsUpdate = true; this.r.initTexture(t); t.image = { width: im.width, height: im.height }; im.close(); tx[n[i]] = t; } };
+    await Promise.all([work(), work()]);
+    const F = (o, c, k) => new T.BufferAttribute(new Float32Array(b, o, k * c), c), N = (o, k) => new T.BufferAttribute(new Int8Array(b, o, k * 4), 4, true), U = (o, k, norm) => new T.BufferAttribute(new Uint8Array(b, o, k * 4), 4, norm);
+    const geo = (s) => { const k = s.nv, g = new T.BufferGeometry(); g.setAttribute('position', F(s.p, 3, k)); g.setAttribute('aPB', F(s.pb, 3, k)); g.setAttribute('skinIndex', U(s.j, k)); g.setAttribute('skinWeight', U(s.w, k, true)); g.setIndex(new T.BufferAttribute(new Uint16Array(b, s.i, s.ni), 1)); if (s.u !== undefined) { g.setAttribute('normal', N(s.n, k)); g.setAttribute('aNB', N(s.nb, k)); g.setAttribute('uv', F(s.u, 2, k)); } if (s.d1 !== undefined) g.setAttribute('aD1', F(s.d1, 3, k)); g.computeBoundingSphere(); return g; };
+    for (const s of J.subs) s.geo = geo(s); this.M_ = { bones: J.bones, subs: J.subs, tx, shadow: geo(J.shadow) };
   }
   geo(d, bare) {
     const b = this.bin, g = new T.BufferGeometry(), n = d.nv; const dec = (o, k, s, lo, r) => { const a = new Uint16Array(b, o, n * s), f = new Float32Array(n * k); for (let i = 0; i < n; i++) for (let c = 0; c < k; c++) f[i * k + c] = lo[c] + a[i * s + c] / 65535 * r[c]; return new T.BufferAttribute(f, k); };
@@ -92,8 +102,6 @@ export class Engine {
     g.setAttribute('normal', new T.BufferAttribute(new Int8Array(b, d.n, n * 4), 4, true)); g.setAttribute('uv', dec(d.u, 2, 2, d.ul, d.ur));
     if (d.l !== undefined) { const ib = new T.InterleavedBuffer(new Uint8Array(b, d.l, n * 8), 8); g.setAttribute('aL1', new T.InterleavedBufferAttribute(ib, 4, 0, true)); g.setAttribute('aL2', new T.InterleavedBufferAttribute(ib, 4, 4, true)); }
     if (d.lm !== undefined) g.setAttribute('aLm', new T.BufferAttribute(new Uint16Array(b, d.lm, n * 2), 2, true));
-    if (d.j !== undefined) { g.setAttribute('skinIndex', new T.BufferAttribute(new Uint8Array(b, d.j, n * 4), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(new Uint8Array(b, d.w, n * 4), 4, true)); }
-    if (d.d1 !== undefined) { g.setAttribute('aD1', new T.BufferAttribute(new Float32Array(b, d.d1, n * 3), 3)); g.setAttribute('aD2', new T.BufferAttribute(new Float32Array(b, d.d2, n * 3), 3)); }
     g.computeBoundingSphere(); return g;
   }
   uni(m, extra) {
@@ -125,7 +133,7 @@ export class Engine {
   make(name, opt = {}) {
     const g = new T.Group(); const zu = { value: opt.zone ?? 0 }, hi = { value: 0 }, gl = { value: 0 }, wall = { value: new T.Vector4(-1, 0, 0, 0) }, side = { value: [0, 0] }; if (opt.wall) { wall.value.set(opt.wall[0], opt.wall[1], 0, 0); side.value = opt.side; } g.uz = zu; g.uhi = hi; g.ugl = gl; g.glow = [];
     for (const d of this.W_.dyn[name]) { const M = this.W_.mats[d.m]; let m; if (M.k === 'glass') continue;
-      if (M.k === 'bulb' || M.k === 'flame') { m = this.mat(SH.DYN_V, SH.GLOW_F, { ...this.GS, uZoneD: zu, uKind: { value: 2 }, uCol: { value: new T.Vector3(6, 2.6, .7) } }); g.glow.push(m); } else m = this.mat(SH.DYN_V, SH.DYN_F(''), this.uni(d.m, { uZoneD: zu, uHi: hi, uWall: wall, uSide: side, uAlphaT: { value: 0 }, uSkin: { value: 0 }, uGl: gl }), { side: T.DoubleSide });
+      if (M.k === 'bulb' || M.k === 'flame') { m = this.mat(SH.DYN_V, SH.GLOW_F, { ...this.GS, uZoneD: zu, uKind: { value: 2 }, uCol: { value: new T.Vector3(6, 2.6, .7) } }); g.glow.push(m); } else m = this.mat(SH.DYN_V, SH.DYN_F(''), this.uni(d.m, { uZoneD: zu, uHi: hi, uWall: wall, uSide: side, uSkin: { value: 0 }, uGl: gl }), { side: T.DoubleSide });
       const o = new T.Mesh(this.gcache(name, d), m); if (opt.cast !== false) o.layers.enable(2); g.add(o); }
     this.scene.add(g); return g;
   }

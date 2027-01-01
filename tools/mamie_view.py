@@ -1,4 +1,4 @@
-"""mamie_view.py <state 0-1> <out.png> angle zoom [w h samples look_y dist] : portrait of her, straight from the parts that go in the game"""
+"""mamie_view.py <state 0-1> <out.png> angle zoom [w h samples look_y dist] : portrait of her, straight from the parts that go in the game (CLEAR=1: without background, for the paintings)"""
 import sys,bpy,mathutils,math,pickle,os,numpy as np
 from paths import WORK
 S=WORK+''; a=sys.argv[1:]; ph=float(a[0]); out=a[1]; f=lambda i,d:float(a[i]) if len(a)>i else d; ang,zoom,w,h,smp,ly,r=f(2,14),f(3,20),int(f(4,620)),int(f(5,720)),int(f(6,24)),f(7,5.72),f(8,8.5); mood=os.environ.get('MOOD','studio'); k_='b' if ph>=.5 else 'a'; jw=float(os.environ.get('JAW','0'))
@@ -29,4 +29,4 @@ if mood=='studio': light((5,-7,8.5),1100,1.6,(1,.93,.84)); light((-8,-4,5.5),350
 elif mood=='warm': light((5,-9,9),1500,3,(1,.80,.55)); light((-8,-7,6.5),500,4,(1,.85,.7)); light((3,6,9),700,2,(1,.75,.5)); sc.world.color=(.020,.015,.011)
 else: light((3.2,-5.2,2.9),330,.35,(1,.62,.28)); light((-5,3,8.5),420,1.2,(.45,.62,1)); light((-7,-5,6.5),60,3,(.5,.65,1)); sc.world.color=(.0025,.003,.004)
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co; cam.sensor_fit='VERTICAL'; cam.angle=math.radians(zoom); q=math.radians(ang); l=(math.sin(q)*r,-.9-math.cos(q)*r,ly+f(9,.18)); co.location=l; co.rotation_euler=(mathutils.Vector((0,-.9,ly))-mathutils.Vector(l)).to_track_quat('-Z','Y').to_euler()
-sc.render.threads_mode='FIXED'; sc.render.threads=2; sc.render.engine='CYCLES'; sc.cycles.samples=smp; sc.cycles.use_denoising=True; sc.cycles.transparent_max_bounces=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.render.resolution_x,sc.render.resolution_y=w,h; sc.render.filepath=os.path.join(S,out); bpy.ops.render.render(write_still=True)
+sc.render.threads_mode='FIXED'; sc.render.threads=2; sc.render.engine='CYCLES'; sc.cycles.samples=smp; sc.cycles.use_denoising=True; sc.cycles.transparent_max_bounces=24; sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.render.resolution_x,sc.render.resolution_y=w,h; sc.render.film_transparent=bool(os.environ.get('CLEAR')); sc.render.filepath=os.path.join(S,out); bpy.ops.render.render(write_still=True)

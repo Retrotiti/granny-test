@@ -1,4 +1,4 @@
-"""Packs the world, textures, lightmaps, sounds and the grandmother for the game."""
+"""Packs the world, textures, lightmaps and sounds for the game. The grandmother has her own files (mamie_pack.py, to run before)."""
 from paths import ROOT,WORK
 import json,glob,os,io,sys,pickle,numpy as np
 from PIL import Image; from scipy import ndimage as ndi
@@ -126,19 +126,9 @@ if __name__=='__main__':
     # glass of the television, taken from the model itself so that it fits exactly
     d=np.load(S+'props/Television_01.npz'); a=next(a for a in LP if a[0]=='Television_01'); c=d['p'][d['i']].mean(1); nn=np.cross(d['p'][d['i'][:,1]]-d['p'][d['i'][:,0]],d['p'][d['i'][:,2]]-d['p'][d['i'][:,0]]); nn/=np.maximum(np.linalg.norm(nn,axis=1,keepdims=True),1e-12)
     t=d['i'][(nn[:,2]>.9)&(c[:,2]>.166)&(c[:,2]<.1935)&(c[:,0]>-.257)&(c[:,0]<.126)&(c[:,1]>.114)&(c[:,1]<.404)]; us,inv=np.unique(t,return_inverse=True); q=d['p'][us]; uv=np.c_[(q[:,0]+.257)/.383,(q[:,1]-.114)/.29]; p_,n_=xf(q+d['n'][us]*.0015,d['n'][us],a[5],a[6],(a[2],a[3],a[4]),a[8]); W['dyn']['tvscreen']=[dict(m=next(k for k in mats if k.startswith('Television_01|')),**mesh(B,p_,n_,uv,inv.reshape(-1,3)))]; print('tv glass',len(t),p_.min(0).round(3),p_.max(0).round(3))
-    # the grandmother
-    g=pickle.load(open(S+'granny.pkl','rb')); bones=g['bones']; bn=[b['n'] for b in bones]; f=lambda p:(p-[0,g['ground'],0])*.1; G=dict(bones=[dict(n=b['n'],p=(int(b['p']) if isinstance(b['p'],(int,np.integer)) else bn.index(b['p']) if b['p'] in bn else -1),h=f(b['h']).round(5).tolist(),t=f(b['t']).round(5).tolist()) for b in bones],subs=[])
-    pel=bn.index('pelvis')
-    for s in g['subs']:
-        w=s['w'].copy();j=s['j'].copy()
-        if s['name']=='skirt': w*=.62; k=w.argmin(1); r=np.arange(len(w)); w[r,k]=0; j[r,k]=pel; w[r,k]=1-w.sum(1)
-        w8=np.round(w*255).astype(int); w8[np.arange(len(w)),w8.argmax(1)]+=255-w8.sum(1); px={'head':1024,'body':1024,'sweater':1024,'skirt':1024,'hair':1024}.get(s['name'],256); al=s['name'] in('hair','lashes'); mats['g_'+s['name']]=dict(d=img(S+f"tx_{s['name']}.png",px,'alpha' if al else 'd'),n=img(S+f"tx_{s['name']}_n.png",1024,'n') if s['name'] in('head','sweater') else None,r=None,tint=[1,1,1],rf=1,metal=None)
-        k={}
-        if np.abs(s['d1']).max()>1e-4: k['d1']=(s['d1']*.1).astype('<f4'); k['d2']=(s['d2']*.1).astype('<f4')
-        G['subs'].append(dict(name=s['name'],m='g_'+s['name'],**mesh(B,f(s['pos']),s['nor'],s['uv']*[1,-1]+[0,1],s['idx'],j=j.astype('u1'),w=w8.astype('u1'),**k)))
-    W['granny']=G; W['mats']=mats; W['rng']=RNG
+    W['mats']=mats; W['rng']=RNG
     import layout as Lx
     W['plan']=dict(rect={Z[z]:r for z,r in RECT.items()},names=ZN,doors=[[d[0],d[1],d[2],d[3],d[4],Z[d[5]],Z[d[6]],d[7],d[8]] for d in DOORS],windows=[[Z[w[0]],*w[1:]] for w in WINDOWS],lamps={Z[z]:v for z,v in LAMPS.items()},sec={Z[z]:v for z,v in SEC.items()},spots=[[s[0],Z[s[1]],*s[2:]] for s in SPOTS],hides=[[h[0],Z[h[1]],*h[2:]] for h in HIDES],patrol=[[Z[p[0]],*p[1:]] for p in PATROL],spawns=[[Z[p[0]],*p[1:]] for p in SPAWNS],creaks=CREAKS,chute=CHUTE,front=FRONT,gdoor=GDOOR,stairs=STAIRS,hole=HOLE1,mv=[dict(z=Z[q['z']],kind=q['kind'],amt=round(float(q['amt']),3),name=q['name'],rot=q['rot'],room=np.round(q['room'],2).tolist(),**{k:np.round(q[k],4).tolist() for k in('piv','spot','front')}) for q in mvs],T=Lx.T,SX=SX,DW=DW,DH=DH,WW=WW,WH=WH,WS=WS,cols=[[Z[c[0]],*[round(float(x),3) for x in c[1:7]],LP[c[7]][0]] for c in cols])
-    open(O+'world.bin','wb').write(B.b); W['sheets'],tb=sheets(); W['bytes']=len(B.b)+tb+lmb; json.dump(W,open(O+'world.json','w'),separators=(',',':'))
+    open(O+'world.bin','wb').write(B.b); W['sheets'],tb=sheets(); W['bytes']=len(B.b)+tb+lmb+sum(os.path.getsize(f) for f in glob.glob(O+'mamie/*')); json.dump(W,open(O+'world.json','w'),separators=(',',':'))
     from pack import pack; print(pack())
     print({f:round(os.path.getsize(O+f)/1e6,1) for f in os.listdir(O)},'materials',len(mats),'draws',len(W['stat'])+len(W['pan']))

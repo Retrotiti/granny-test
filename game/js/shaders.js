@@ -65,25 +65,26 @@ void main(){ Sf s=surf();
   c+=realtime(s,uZone)*mix(.6,1.,b.z);
   c+=s.alb*uEmi; if(uHi>0.) c+=uHi*(.020+.05*pow(1.-max(dot(s.N,s.V),0.),2.)+.25*dif)*(.85+.15*sin(uTime*4.))*vec3(1.,.93,.78); o=vec4(mist(c,s.P,uZone),1.); }`;
 export const DYN_V = /* glsl */`
-#include <common>
-#include <morphtarget_pars_vertex>
-#include <skinning_pars_vertex>
 out vec3 vP, vN; out vec2 vUv;
-void main(){ vUv=uv; vec3 objectNormal=normal; vec3 transformed=position;
-#include <morphtarget_begin_dummy>
-#ifdef USE_JAW
- transformed+=aD1*uJaw+aD2*uGrin;
+void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`;
+// what throws a shadow: things, and Mamie (the only one with bones, whose shape depends on how dead she is)
+export const SHADOW_V = /* glsl */`
+#include <common>
+#include <skinning_pars_vertex>
+#ifdef USE_SKINNING
+in vec3 aPB; uniform float uDead;
+#endif
+out vec3 vP;
+void main(){ vec3 transformed=position;
+#ifdef USE_SKINNING
+ transformed+=aPB*uDead;
 #endif
 #include <skinbase_vertex>
-#include <skinnormal_vertex>
 #include <skinning_vertex>
- vec4 w=modelMatrix*vec4(transformed,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*w; }`.replace('#include <morphtarget_begin_dummy>\n', '').replace('#include <morphtarget_pars_vertex>\n', `#ifdef USE_JAW
-in vec3 aD1, aD2; uniform float uJaw, uGrin;
-#endif
-`);
-export const DYN_F = (k) => HEAD + SURF + /* glsl */`
-uniform int uZoneD; uniform vec4 uWall; uniform ivec2 uSide; uniform float uAlphaT, uSkin, uHi, uGl; layout(location=0) out vec4 o;
-void main(){ vec4 tx=texture(tD,vUv); ${k === 'hair' ? 'if(tx.a<uAlphaT*(.65+.5*hash12(gl_FragCoord.xy))) discard;' : ''} Sf s=surf(); int z=uZoneD;
+ vec4 w=modelMatrix*vec4(transformed,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const DYN_F = (k, S = SURF) => HEAD + S + /* glsl */`
+uniform int uZoneD; uniform vec4 uWall; uniform ivec2 uSide; uniform float uSkin, uHi, uGl; layout(location=0) out vec4 o;
+void main(){ Sf s=surf(); int z=uZoneD;
   if(uWall.x>=0.){ float p=(uWall.x<.5?s.P.x-uWall.y:s.P.z-uWall.y)+(uWall.x<.5?s.Ng.x:s.Ng.z)*.12; z=p>0.?uSide.y:uSide.x; }
   vec3 dif=s.alb*(1.-s.metal)+s.alb*s.metal*.25, c=vec3(0.); vec3 av=uAvg[z]; float up=.72+.28*s.Ng.y;
   { vec3 L=uLampP[z]-s.P; float d2=dot(L,L); L/=sqrt(d2); float nl=dot(s.N,L), ww=uSkin*.28; float q=max((nl+ww)/(1.+ww),0.); float sh=uSkin>.5?1.:lampSh(z,s.P+s.Ng*.045); c+=uLampC[z]/d2*sh*(mix(vec3(q),vec3(q,pow(q,1.25),pow(q,1.4)),uSkin)*dif+max(nl,0.)*spec(s,L,max(nl,0.))); c+=uLampC[z]*1.15*pow(av.r,.82)*dif*up*s.ao; }
@@ -93,7 +94,29 @@ void main(){ vec4 tx=texture(tD,vUv); ${k === 'hair' ? 'if(tx.a<uAlphaT*(.65+.5*
   float rim=pow(1.-max(dot(s.N,s.V),0.),3.); c+=uSkin*rim*(uLampC[z]*av.r*.5+uSkyC*uAvg2[z].y)*.35;
   c+=s.alb*uEmi; c+=uHi*(.35+.25*sin(uTime*4.))*(.08+rim)*vec3(1.,.95,.82)+uGl*(.055+.30*rim+.40*dif)*(.85+.15*sin(uTime*2.1))*vec3(1.,.92,.72); 
   ${k === 'eye' ? 'c+=vec3(.9,.95,.85)*(.05+.5*pow(max(dot(s.N,s.V),0.),6.))*(.12+uLanC.r*.1)*s.alb;' : ''}
+  ${k === 'lens' ? 'vec3 l1=normalize(uLanP-s.P), l2=normalize(uLampP[z]-s.P), r=reflect(-s.V,s.N); float e=pow(1.-max(dot(s.N,s.V),0.),3.); vec3 g=uLanC*(pow(max(dot(r,l1),0.),90.)*1.6+pow(max(dot(r,l1),0.),8.)*.05)+uLampC[z]*.25*pow(max(dot(r,l2),0.),60.); g+=uLampC[z]*av.r*e*1.2; float al=clamp(gA*.8+.05+e*.35+max(g.r,max(g.g,g.b))*.8,0.,1.); o=vec4(mist(c*gA+g,s.P,z)/max(al,.05),al); return;' : ''}
   o=vec4(mist(c,s.P,z),1.); }`;
+// Mamie has two bodies in one: a kind grandmother (tD, tN) and what she really is (tB, tNB). uDead goes from one to the other,
+// and the skin does not fade: it rots by patches (gK) that grow until they cover everything
+const SURF_M = (k) => SURF.replace('Sf surf(){', `uniform sampler2D tB, tNB; uniform float uDead, uCut, uGrow; float gA, gK, gW;
+Sf surf(){ float n_=vnoise(vUv*uGrow)*.55+vnoise(vUv*uGrow*2.7+4.)*.3+vnoise(vUv*uGrow*7.)*.15; gK=smoothstep(-.10,.10,uDead*1.3-.15-n_);`).replace('vec4 d=texture(tD,vUv);', `vec4 d=texture(tD,vUv), d2=texture(tB,vUv); ${k === 'skin' ? 'd.a=1.;' : ''} d=mix(d,d2,gK); gA=d.a; ${k === 'hair' ? 'if(gA<uCut*(.65+.6*hash12(gl_FragCoord.xy))) discard;' : k === 'skin' || k === 'cut' ? 'if(gA<uCut) discard;' : ''}`).replace('vec3 t=texture(tN,vUv).xyz*2.-1.;', `vec4 t4=texture(tNB,vUv); gW=${k === 'skin' ? 't4.a*gK' : '0.'}; vec3 t=mix(texture(tN,vUv).xyz,t4.xyz,gK)*2.-1.; s.rough=mix(s.rough,.26,gW);`);
+export const MAMIE_V = /* glsl */`
+#include <common>
+#include <skinning_pars_vertex>
+in vec3 aPB; in vec4 aNB; uniform float uDead, uJaw;
+#ifdef USE_JAW
+in vec3 aD1;
+#endif
+out vec3 vP, vN; out vec2 vUv;
+void main(){ vUv=uv; float k=uDead; vec3 objectNormal=mix(normal,aNB.xyz,k); vec3 transformed=position+aPB*k;
+#ifdef USE_JAW
+ transformed+=aD1*uJaw;
+#endif
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+ vec4 w=modelMatrix*vec4(transformed,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const MAMIE_F = (k) => DYN_F(k, SURF_M(k));
 export const GLOW_F = HEAD + /* glsl */`
 uniform int uZoneD, uKind; uniform vec3 uCol; uniform float uGlow; in vec3 vP, vN; in vec2 vUv; layout(location=0) out vec4 o;
 void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vP); float f=abs(dot(N,V)); vec3 c=uCol; if(uKind==1) c=uLampC[uZoneD]*(.35+.55*f)*uGlow+vec3(.012,.011,.009); if(uKind==2){ c=uCol*(.5+.9*f)*(1.+.25*sin(uTime*13.+vP.x*9.)*sin(uTime*7.3)); } o=vec4(c,1.); }`;
