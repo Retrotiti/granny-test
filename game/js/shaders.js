@@ -1,24 +1,24 @@
 // Lighting shared by every surface: baked light per lamp + moving shadows + lantern + storm.
+// Settings shared by every surface. They travel once per picture in a single block instead of being sent again for each object.
+// [name, kind, count]: f = number, v3/v2/v4/i4 = vectors (count = list), v3f = vector followed by a number, m4 = matrix
+export const BLOCK = [['uTime', 'f'], ['uRng', 'f'], ['uDecay', 'f'], ['uMist', 'f'], ['uLampC', 'v3', 7], ['uLampP', 'v3', 7], ['uSecC', 'v3', 7], ['uSecP', 'v3', 7], ['uSecG', 'v3', 7], ['uAvg', 'v3', 7], ['uSlotP', 'v3', 4], ['uLanF', 'v3', 6], ['uAvg2', 'v2', 7], ['uSunC', 'v3f', 'uFlash'], ['uSunD', 'v3f'], ['uSkyC', 'v3f'], ['uLanC', 'v3f'], ['uLanP', 'v3f'], ['uAmb', 'v3f'], ['uTorC', 'v3f'], ['uTorP', 'v3f'], ['uTorD', 'v3f'], ['uSunMat', 'm4'], ['uTorMat', 'm4'], ['uDoor', 'v4', 8], ['uDoorB', 'v4', 8], ['uPortD', 'i4', 7], ['uPortZ', 'i4', 7], ['uSlot', 'i4', 0], ['uFace', 'i4', 0], ['uCamZ', 'i']];
+const GLT = { f: 'float', v3: 'vec3', v2: 'vec2', v4: 'vec4', i4: 'ivec4', i: 'int', m4: 'mat4' };
+const block = 'layout(std140) uniform GB {\n' + BLOCK.map(([n, k, c]) => k === 'v3f' ? ` vec3 ${n}; float ${c || n + '_'};` : ` ${GLT[k]} ${n}${typeof c === 'number' && c > 0 ? `[${c}]` : ''};`).join('\n') + '\n};\n';
 export const HEAD = /* glsl */`
-precision highp float; precision highp int; precision highp samplerCube;
-uniform float uTime, uRng, uDecay, uMist;
-uniform vec3 uLampC[7], uLampP[7], uSecC[7], uSecP[7], uSunC, uSunD, uSkyC, uLanC, uLanP, uAmb;
-uniform samplerCube uLanS, uCA, uCB, uCC, uCD; uniform ivec4 uSlot; uniform int uCamZ; uniform vec3 uSlotP[4], uSecG[7];
-uniform sampler2D uSunM, uTorM; uniform mat4 uSunMat, uTorMat; uniform vec3 uTorC, uTorP, uTorD;
-uniform vec4 uDoor[8]; uniform vec4 uDoorB[8];
-uniform ivec4 uPortD[7], uPortZ[7];
+precision highp float; precision highp int; precision highp sampler2DArray;
+` + block + /* glsl */`uniform sampler2DArray uLanS, uCS; uniform sampler2D uSunM, uTorM;
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash12(i),hash12(i+vec2(1,0)),f.x),mix(hash12(i+vec2(0,1)),hash12(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ return vnoise(p)*.5+vnoise(p*2.1+7.)*.27+vnoise(p*4.3+3.)*.15+vnoise(p*8.7)*.08; }
-float cubeSh(samplerCube m, vec3 P, vec3 L0, float soft, float bias){
-  vec3 d=P-L0; float r=length(d)*(1./12.); if(r>1.) return 1.;
-  vec3 u=normalize(cross(d,abs(d.y)<.9*length(d)?vec3(0,1,0):vec3(1,0,0))), v=normalize(cross(d,u));
-  float a=hash12(gl_FragCoord.xy)*6.283, s=0.; 
-  for(int i=0;i<6;i++){ float t=a+float(i)*2.399; float k=sqrt((float(i)+.5)/6.)*soft; s+=step(r-bias, texture(m,d+(u*cos(t)+v*sin(t))*k).r); }
-  return s/6.; }
+// shadow maps: six pictures per light, one for each direction
+vec3 cubeF(vec3 d){ vec3 a=abs(d); if(a.x>=a.y&&a.x>=a.z) return vec3(vec2(d.x>0.?d.z:-d.z,d.y)/a.x,d.x>0.?0.:1.); if(a.y>=a.z) return vec3(vec2(d.y>0.?d.x:-d.x,d.z)/a.y,d.y>0.?2.:3.); return vec3(vec2(d.z>0.?-d.x:d.x,d.y)/a.z,d.z>0.?4.:5.); }
+float arrSh(sampler2DArray m, float lay, vec3 d, vec3 c, float soft, float bias){ float l=length(d); if(l>12.) return 1.; float r=l/12.-bias, a=hash12(gl_FragCoord.xy)*6.283, s=0.; vec2 uv=c.xy*.5+.5; float q=soft/max(l,.05)*.5*(1.+.5*dot(c.xy,c.xy));
+  for(int i=5;i>0;i-=2){ float t=a+float(i)*2.399; s+=step(r,texture(m,vec3(uv+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/6.)*q,lay+c.z)).r); } if(s<.5||s>2.5) return s/3.;
+  for(int i=4;i>=0;i-=2){ float t=a+float(i)*2.399; s+=step(r,texture(m,vec3(uv+vec2(cos(t),sin(t))*sqrt((float(i)+.5)/6.)*q,lay+c.z)).r); } return s/6.; }
+float lanSh(vec3 P){ int f=int(cubeF(P-uLanP).z); vec3 d=P-uLanF[f]; return arrSh(uLanS,0.,d,cubeF(d),.045,.0035); }
 float mapSh(sampler2D m, mat4 M, vec3 P, float bias){ vec4 q=M*vec4(P,1.); vec3 c=q.xyz/q.w*.5+.5; if(q.w<=0.||c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.) return 1.;
   float a=hash12(gl_FragCoord.xy)*6.283, s=0.; for(int i=0;i<6;i++){ float t=a+float(i)*2.399,k=sqrt((float(i)+.5)/6.)*.0022; s+=step(c.z-bias, texture(m,c.xy+vec2(cos(t),sin(t))*k).r); } return s/6.; }
-float lampSh(int z, vec3 P){ if(z==uSlot.x) return cubeSh(uCA,P,uSlotP[0],.055,.004); if(z==uSlot.y) return cubeSh(uCB,P,uSlotP[1],.055,.004); if(z==uSlot.z) return cubeSh(uCC,P,uSlotP[2],.055,.004); if(z==uSlot.w) return cubeSh(uCD,P,uSlotP[3],.055,.004); return 1.; }
+float lampSh(int z, vec3 P){ int k=z==uSlot.x?0:z==uSlot.y?1:z==uSlot.z?2:z==uSlot.w?3:-1; if(k<0) return 1.; vec3 d=P-uSlotP[k], c=cubeF(d); if(((uFace[k]>>int(c.z))&1)==0) return 1.; return arrSh(uCS,float(k)*6.,d,c,.055,.004); }
 struct Sf{ vec3 P,N,Ng,V,alb; float rough,metal,ao; };
 vec3 F0(Sf s){ return mix(vec3(.04),s.alb,s.metal); }
 vec3 spec(Sf s, vec3 L, float nl){ vec3 H=normalize(L+s.V); float nh=max(dot(s.N,H),0.),vh=max(dot(s.V,H),0.),nv=max(dot(s.N,s.V),.02); float a=s.rough*s.rough,a2=a*a; float d=nh*nh*(a2-1.)+1.; float D=a2/(3.1416*d*d); float k=a*.5; float G=.25/((nv*(1.-k)+k)*(nl*(1.-k)+k)); vec3 f=F0(s); f+=(1.-f)*pow(1.-vh,5.); return min(f*D*G*3.1416,vec3(2.6)); }
@@ -29,7 +29,7 @@ vec3 realtime(Sf s, int z){
   vec3 c=vec3(0.); vec3 dif=s.alb*(1.-s.metal);
   // lantern
   { vec3 L=uLanP-s.P; float d2=dot(L,L), d=sqrt(d2); L/=d; float w=clamp(1.-d2*d2/4000.,0.,1.); float nl=max(dot(s.N,L),0.); float at=w*w/(d2+.05+.55*exp(-d2*3.));
-    if(uLanC.r>0.001&&d<8.){ float sh=nl>0.?cubeSh(uLanS,s.P+s.Ng*.02,uLanP,.045,.0035):0.; c+=uLanC*at*sh*(nl*dif+nl*spec(s,L,nl)); c+=uLanC*dif*.05*s.ao/(1.+d2); } }
+    if(uLanC.r>0.001&&d<8.){ float sh=nl>0.?lanSh(s.P+s.Ng*.02):0.; c+=uLanC*at*sh*(nl*dif+nl*spec(s,L,nl)); c+=uLanC*dif*.05*s.ao/(1.+d2); } }
   // doors
   for(int i=0;i<4;i++){ int di=uPortD[z][i]; if(di<0) continue; int n=uPortZ[z][i]; vec3 lc=uLampC[n]; if(lc.r+lc.g<.001) continue; vec3 L=uLampP[n]-s.P; float d2=dot(L,L); vec3 l=L/sqrt(d2); float nl=dot(s.N,l); if(nl<=0.||dot(s.Ng,l)<=0.) continue; float v=portal(di,s.P,uLampP[n]); if(v>0.) c+=lc*v*lampSh(n,s.P+s.Ng*.02)/d2*nl*(dif+spec(s,l,nl)); }
   // torch
@@ -82,7 +82,7 @@ in vec3 aD1, aD2; uniform float uJaw, uGrin;
 #endif
 `);
 export const DYN_F = (k) => HEAD + SURF + /* glsl */`
-uniform int uZoneD; uniform vec4 uWall; uniform ivec2 uSide; uniform vec3 uAvg[7]; uniform vec2 uAvg2[7]; uniform float uAlphaT, uSkin, uHi, uGl; layout(location=0) out vec4 o;
+uniform int uZoneD; uniform vec4 uWall; uniform ivec2 uSide; uniform float uAlphaT, uSkin, uHi, uGl; layout(location=0) out vec4 o;
 void main(){ vec4 tx=texture(tD,vUv); ${k === 'hair' ? 'if(tx.a<uAlphaT*(.65+.5*hash12(gl_FragCoord.xy))) discard;' : ''} Sf s=surf(); int z=uZoneD;
   if(uWall.x>=0.){ float p=(uWall.x<.5?s.P.x-uWall.y:s.P.z-uWall.y)+(uWall.x<.5?s.Ng.x:s.Ng.z)*.12; z=p>0.?uSide.y:uSide.x; }
   vec3 dif=s.alb*(1.-s.metal)+s.alb*s.metal*.25, c=vec3(0.); vec3 av=uAvg[z]; float up=.72+.28*s.Ng.y;
@@ -103,7 +103,7 @@ void main(){ vec3 N=normalize(vN), V=normalize(cameraPosition-vP); if(dot(N,V)<0
 // window panes: rain running down, storm behind
 export const PANE_V = /* glsl */`out vec3 vP; out vec2 vUv; void main(){ vUv=uv; vec4 w=modelMatrix*vec4(position,1.); vP=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 export const PANE_F = HEAD + /* glsl */`
-in vec3 vP; in vec2 vUv; uniform int uZoneD; uniform float uFlash; layout(location=0) out vec4 o;
+in vec3 vP; in vec2 vUv; uniform int uZoneD; layout(location=0) out vec4 o;
 float drops(vec2 p, float t, out vec2 n){ float s=0.; n=vec2(0.); for(int k=0;k<2;k++){ vec2 g=p*vec2(9.+float(k)*7.,2.2+float(k)*1.3); float id=floor(g.x); float sp=.25+.5*hash12(vec2(id,float(k))); g.y+=t*sp+hash12(vec2(id,5.))*9.; vec2 c=vec2(id,floor(g.y)); vec2 f=fract(g)-.5; f.x+=(hash12(c)-.5)*.6+.08*sin(g.y*6.+id); float d=length(f*vec2(1.,.30)); float a=smoothstep(.16,.05,d)*step(.35,hash12(c+3.)); float tr=smoothstep(.07,.0,abs(f.x))*smoothstep(-.1,.5,f.y)*.35; s+=a+tr; n+=f*a*2.; } return s; }
 vec3 outside(vec3 D){ float h=D.y; float a=atan(D.x,D.z); float cl=fbm(vec2(a*3.+uTime*.02,h*6.)); vec3 c=mix(vec3(.010,.014,.024),vec3(.020,.028,.046),cl)*1.6; float fl=uFlash; c+=fl*vec3(.55,.65,.95)*(.25+1.6*cl*cl)*(.35+.65*max(0.,1.-abs(a-.67)*.7)); 
   float tr=.02+.16*fbm(vec2(a*5.,1.))+.13*pow(vnoise(vec2(a*16.,3.)),2.)+.05*vnoise(vec2(a*60.,h*40.)); float bra=smoothstep(.06,.0,abs(fract(a*6.+.35*sin(h*9.+a*20.))-.5)-.02*(1.-h*2.))*step(h,.42); float m=max(smoothstep(tr+.012,tr-.012,h),bra*.9); return mix(c,vec3(.003,.004,.006)*(1.+fl*3.),m); }

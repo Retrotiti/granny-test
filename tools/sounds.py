@@ -49,23 +49,29 @@ def synth():
     for c,f0 in((.35,420),(1.65,330)):
         e=np.exp(-((t-c)/.24)**2); fr=f0*(1+.25*np.sin(2*np.pi*1.1*(t-c))); g=(np.sin(2*np.pi*np.cumsum(fr)/SR)>.93)*1.; x+=bp(g*e,300,2600)*1.4+.25*lp(rng.standard_normal(len(t)),240)*e
     out('rock',x,64,.6)
-    # stingers
-    t=np.arange(int(2.6*SR))/SR; x=sum(np.sin(2*np.pi*np.cumsum(fr*(1+.02*np.sin(2*np.pi*6*t+i))*(1+.25*np.exp(-t*3)))/SR+i)*np.exp(-t/1.1) for i,fr in enumerate((233,247,466,494,739,784,1109,1175))); x+=3*bp(rng.standard_normal(len(t)),200,6000)*np.exp(-t/.05)+5*np.sin(2*np.pi*48*t*(1-.1*t))*np.exp(-t/.7); out('sting',room(np.tanh(x*.5),1.3,.4),96,.95)
-    t=np.arange(int(3.2*SR))/SR; e=(t/3.2)**2.2; x=sum(np.sin(2*np.pi*np.cumsum(fr*(1+.5*t/3.2))/SR) for fr in(110,116.5,165,233))*e+1.3*bp(rng.standard_normal(len(t)),500,4000)*e*e; out('riser',x,96,.8)
-    # chase bed (loop, 120 bpm pulse) and tension bed
-    n=int(4*SR);t=np.arange(n)/SR; x=np.zeros(n)
-    for b in range(8): q=(t-b*.5)%4; x+=(1.3 if b%2==0 else .8)*np.sin(2*np.pi*(44+36*np.exp(-q*30))*q)*np.exp(-q*7)
-    for b in range(16): q=(t-b*.25)%4; x+=.28*bp(rng.standard_normal(n),1800,6000)*np.exp(-q*42)
-    x+=.22*sum(np.sign(np.sin(2*np.pi*fr*t))*(.5+.5*np.sin(2*np.pi*4*t))**2 for fr in(55,58.25,82.5)); x+=.3*sum(np.sin(2*np.pi*fr*t+2.2*np.sin(2*np.pi*.5*t)) for fr in(466.25,493.75))*(.4+.6*np.sin(np.pi*t/4)**2); out('chase',np.tanh(lp(x,4200)*.8),96,.85)
-    n=int(8*SR);t=np.arange(n)/SR; x=sum(np.sin(2*np.pi*round(fr*8)/8*t+1.5*np.sin(2*np.pi*t*k/8))/(k+1) for k,fr in enumerate((49,52,98,104,147,208,311,330)))*(.7+.3*np.sin(2*np.pi*t/8)); nz=rng.standard_normal(n*2); nz=bp(nz,150,700); w=np.linspace(0,1,n); nz=nz[:n]*w+nz[n:]*(1-w) ; out('tension',x+.8*nz,96,.8)
     t=np.arange(int(.5*SR))/SR; out('trap',room(sum(np.sin(2*np.pi*f*t)*np.exp(-t/d) for f,d in((1870,.16),(2630,.11),(3410,.08),(930,.12)))+2*rng.standard_normal(len(t))*np.exp(-t/.008),.4,.3),80,.95)
     t=np.arange(int(1.2*SR))/SR; out('whoosh',bp(rng.standard_normal(len(t)),180,1400)*np.sin(np.pi*t/1.2)**2,64,.7)
     t=np.arange(int(3.*SR))/SR; out('buzz',sum(np.sin(2*np.pi*f*t)/k for k,f in enumerate((100,200,300,700,1100),1))*(.8+.2*np.sign(np.sin(2*np.pi*13*t))),48,.5)
     t=np.arange(int(2.*SR))/SR; out('static',(rng.standard_normal(len(t))*.5+.3*np.sin(2*np.pi*15625/4*t)),64,.5)
+def house():
+    # the wind around the house (loop), the beams that complain, the clock of the landing, something in the walls
+    n=int(22*SR); t=np.arange(n)/SR; x=np.zeros(n); g=lambda a,b,c:.5+.5*np.sin(2*np.pi*t*a/22+b)*np.sin(2*np.pi*t*c/22+b*2)
+    for k,(f0,a,b,c) in enumerate(((230,2,0,5),(410,3,1.7,7),(690,1,3.1,4))):
+        z=rng.standard_normal(n*2); z=(lambda y:y[:n]*np.linspace(0,1,n)**.5+y[n:]*np.linspace(1,0,n)**.5)(z); S_=np.fft.rfft(z); fr=np.fft.rfftfreq(n,1/SR); y=np.fft.irfft(S_*np.exp(-((fr-f0)/(f0*.10))**2),n); y=y/np.abs(y).max()*g(a,b,c)**2.2/(1+k*.7); x+=y
+    out('wind',x+.25*bp(np.r_[rng.standard_normal(n)],120,900)/3*g(2,0,5),56,.7)
+    t=np.arange(int(2.4*SR))/SR
+    for k,(f0,d) in enumerate(((92,1.),(71,1.3)),1):
+        e=np.exp(-((t-d)/.55)**2); ph=np.cumsum(f0*(1+.22*np.sin(2*np.pi*.7*t+k)+.03*lp(rng.standard_normal(len(t)),9)))/SR; x=bp(((ph%1)<.13)*1.-.13,120,1500)*e*(1+.6*lp(rng.standard_normal(len(t)),14)); out(f'groan{k}',room(x,1.6,.6),56,.7)
+    t=np.arange(int(4.5*SR))/SR; x=sum(a*np.sin(2*np.pi*196*r*t)*np.exp(-t/d) for r,a,d in((.5,.5,2.4),(1,1,1.7),(1.19,.6,1.3),(1.5,.45,1.),(2.01,.5,.8),(2.74,.25,.5),(3.02,.2,.35)))+.3*bp(rng.standard_normal(len(t)),900,4000)*np.exp(-t/.01); out('chime',room(x,1.8,.35),64,.8)
+    t=np.arange(int(1.7*SR))/SR; x=np.zeros(len(t))
+    for c in np.sort(rng.uniform(.05,1.45,26)): i=int(c*SR); m=int(.03*SR); x[i:i+m]+=bp(rng.standard_normal(m),1200,5200)*np.exp(-np.arange(m)/SR/.005)*rng.uniform(.3,1)
+    out('scratch',room(x,.5,.3),56,.5)
+if __name__=='__main__' and 'house' in sys.argv: house(); sys.exit()
+if __name__=='__main__' and 'voice' in sys.argv: W={}; synth=house=lambda:0                # only the lines of tools/voice.py
 if __name__=='__main__':
     with cf.ThreadPoolExecutor(8) as ex: print('\n'.join(ex.map(job,W)))
-    synth()
+    synth(); house()
     for f in glob.glob(S+'voice/out/*.wav'):
         k=os.path.basename(f)[:-4]
-        if not k.endswith('_raw'): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f,'-b:a','64k',O+'v_'+k+'.mp3'],check=True)
+        if not k.endswith('_raw'): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f,'-b:a','80k',O+(k if k=='hum' else 'v_'+k)+'.mp3'],check=True)
     print(len(os.listdir(O)),'files',sum(os.path.getsize(O+f) for f in os.listdir(O))//1000,'kB')

@@ -2,9 +2,10 @@
 export class Sound {
   constructor() { this.buf = new Map(); this.loops = {}; this.ok = false; this.vol = 1; }
   async load() { const [ix, b] = await Promise.all([fetch('data/sound.json').then(r => r.json()), fetch('data/sound.mp3').then(r => r.arrayBuffer())]); this.ix = ix; this.raw = b; }
-  async start() {
-    if (this.ok) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C({ latencyHint: 'interactive' }); this.ok = true; c.resume();
-    this.out = c.createDynamicsCompressor(); this.out.threshold.value = -14; this.out.ratio.value = 5; this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(this.out); this.out.connect(c.destination); this.an = c.createAnalyser(); this.an.fftSize = 1024; this.out.connect(this.an); this.ab = new Float32Array(1024);
+  start() { if (this.p) { if (this.c) this.c.resume(); return this.p; } return this.p = this.start_(); }
+  async start_() {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C({ latencyHint: 'interactive' }); this.ok = true; c.resume();
+    this.out = c.createDynamicsCompressor(); this.out.threshold.value = -14; this.out.ratio.value = 5; this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(this.out); const lim = c.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 2; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .12; const end = c.createGain(); end.gain.value = .80; this.out.connect(lim); lim.connect(end); end.connect(c.destination); this.an = c.createAnalyser(); this.an.fftSize = 1024; end.connect(this.an); this.ab = new Float32Array(1024);
     const n = c.sampleRate * 1.5 | 0, ir = c.createBuffer(2, n, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); let lp = 0; for (let i = 0; i < n; i++) { lp += ((Math.random() * 2 - 1) - lp) * .35; d[i] = lp * Math.exp(-i / c.sampleRate * 4.6) * .9; } } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = .5; this.rev.connect(rg); rg.connect(this.master);
     this.voiceAn = c.createAnalyser(); this.voiceAn.fftSize = 512; this.vb = new Float32Array(512); const ks = Object.keys(this.ix); let i = 0; const w = async () => { while (i < ks.length) { const k = ks[i++], [o, l] = this.ix[k]; try { this.buf.set(k, await c.decodeAudioData(this.raw.slice(o, o + l))); } catch (e) { console.warn('son illisible', k); } } }; await Promise.all([w(), w(), w(), w()]); this.raw = null;
   }
@@ -17,6 +18,22 @@ export class Sound {
   rms(a, b) { a.getFloatTimeDomainData(b); let s = 0; for (const v of b) s += v * v; return Math.sqrt(s / b.length); }
   level() { return this.ok ? this.rms(this.an, this.ab) : 0; }
   voice() { return this.ok ? Math.min(1, this.rms(this.voiceAn, this.vb) * 7) : 0; }
+}
+// The music: long pieces that fade into each other. A piece starts at its first bar, and stops for good once silent.
+const PIECES = { menu: [65.45454, 44100], amb1: [44, 24000], amb2: [46, 24000], amb3: [42, 24000], tension: [20, 32000], search: [20, 32000], chase: [24.61538, 44100], chase2: [24.61538, 44100], seen: [0, 44100], lost: [0, 32000] };
+export class Music {
+  constructor(snd) { this.s = snd; this.buf = {}; this.raw = {}; this.on = {}; this.vol = 1; this.want = {}; }
+  async load(list) { for (const k of list) { if (this.buf[k]) continue; try { const b = await (this.raw[k] ??= fetch('data/m_' + k + '.mp3').then(r => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); })); if (!this.buf[k] && this.s.c) { this.buf[k] = true; this.buf[k] = await new OfflineAudioContext(2, 1, PIECES[k][1]).decodeAudioData(b); this.raw[k] = null; } } catch (e) { this.buf[k] = this.raw[k] = undefined; console.warn('musique illisible', k); } } }
+  get bus() { if (!this.g && this.s.master) { this.g = this.s.c.createGain(); this.g.gain.value = this.vol; this.g.connect(this.s.master); } return this.g; }
+  volume(v) { this.vol = v; if (this.g) this.g.gain.setTargetAtTime(v, this.s.c.currentTime, .05); }
+  // asks for a loudness; starts the piece if it is silent, stops it when it has faded out
+  set(k, vol, fade = .8, delay = 0) {
+    const o = this.on[k]; if (!(this.buf[k] instanceof AudioBuffer) || !this.bus) return; const c = this.s.c, t = c.currentTime; if (vol <= 0) { if (o) { o.g.gain.cancelScheduledValues(t); o.g.gain.setTargetAtTime(0, t, fade / 3); o.s.stop(t + fade * 2); delete this.on[k]; } return; }
+    if (o) { if (Math.abs(o.v - vol) > .01) { o.v = vol; o.g.gain.setTargetAtTime(vol, t, fade / 3); } return; }
+    const L = PIECES[k][0], s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf[k]; if (L) { s.loop = true; s.loopStart = .15; s.loopEnd = .15 + L; } g.gain.setValueAtTime(fade < .1 ? vol : 0, t); if (fade >= .1) g.gain.setTargetAtTime(vol, t + delay, fade / 3); s.connect(g); g.connect(this.bus); s.start(t + delay); const q = this.on[k] = { s, g, v: vol, t0: t + delay }; s.onended = () => { g.disconnect(); if (this.on[k] === q) delete this.on[k]; };
+  }
+  age(k) { return this.on[k] ? this.s.c.currentTime - this.on[k].t0 : 0; }
+  only(list, fade) { for (const k in this.on) if (!list.includes(k)) this.set(k, 0, fade); }
 }
 // Listens to the room. Only a loudness number is kept: nothing is recorded or sent.
 export class Mic {

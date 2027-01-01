@@ -36,7 +36,13 @@ Il faut Python 3.13 avec `numpy scipy pillow bpy==5.3.1 piper-tts==1.9.3`, et `f
 6. **Assemblage** : `python tools/export.py` (ou `export.py fast` avec la lumière brouillon). Il écrit dans `game/data/`.
 7. **Contrôle** : `python tools/check_overlap.py` cherche les surfaces posées exactement l'une sur l'autre, qui clignotent quand on bouge. Il doit en trouver 0.
 
-Les sons et la voix (`sounds.py`, `voice.py`) sont déjà prêts dans `game/snd/`.
+## Son et musique
+
+Les sons et la voix sont déjà prêts dans `game/snd/`, les musiques dans `game/data/m_*.mp3`. Pour les refaire :
+
+- `python tools/music.py` écrit et joue les musiques (menu, trois ambiances, tension, recherche, poursuite, cri, fuite). Il faut `mido`, `fluidsynth` et la banque `fluid-soundfont-gm`.
+- `python tools/voice.py --check` fabrique la voix de Mamie : une voix Kokoro vieillie avec `pyworld`, plusieurs prises par phrase, la meilleure est gardée. Les modèles Kokoro et Whisper viennent des fichiers à télécharger de `k2-fsa/sherpa-onnx`.
+- `python tools/sounds.py house` puis `python tools/sounds.py voice` mettent les bruits de la maison et la voix dans `game/snd/`, et `python tools/pack.py` réunit le tout dans `data/sound.mp3`.
 
 ## Essais
 
@@ -51,6 +57,9 @@ node tests/flow.mjs things e   # chaque tiroir et placard s'ouvre (suite avec f)
 node tests/stable.mjs          # la lumière ne bouge pas quand on se déplace
 node tests/flow.mjs catch 4    # captures, à partir du jour 4
 node tests/flow.mjs mic        # micro
+node tests/music.mjs           # musiques : entrée, menu, maison, poursuite, capture
+node tests/pace.mjs            # rythme des images sur des téléphones simulés
+node tests/speed.mjs 8123      # travail demandé au téléphone par image
 node tests/bot.mjs normal      # partie jouée au hasard
 ```
 
@@ -59,6 +68,7 @@ node tests/bot.mjs normal      # partie jouée au hasard
 - Décors et matières : Poly Haven (CC0)
 - Corps et vêtements de Mamie : communauté MakeHuman (CC0), préparés par vrm-avatar-maker (MIT)
 - Sons : OpenGameArt (CC0), et sons fabriqués pour le jeu
-- Voix française : SIWIS (CC BY 4.0), modifiée
+- Voix de Mamie : Kokoro-82M (Apache 2.0), corpus SIWIS (CC BY 4.0), modifiée
+- Musique : écrite pour le jeu, thème d'« Au clair de la lune » (domaine public), instruments FluidR3 GM (MIT)
 - Moteur 3D : three.js (MIT)
 - Polices : IM Fell DW Pica et Alegreya Sans (SIL OFL 1.1)

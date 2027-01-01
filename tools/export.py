@@ -140,7 +140,5 @@ if __name__=='__main__':
     import layout as Lx
     W['plan']=dict(rect={Z[z]:r for z,r in RECT.items()},names=ZN,doors=[[d[0],d[1],d[2],d[3],d[4],Z[d[5]],Z[d[6]],d[7],d[8]] for d in DOORS],windows=[[Z[w[0]],*w[1:]] for w in WINDOWS],lamps={Z[z]:v for z,v in LAMPS.items()},sec={Z[z]:v for z,v in SEC.items()},spots=[[s[0],Z[s[1]],*s[2:]] for s in SPOTS],hides=[[h[0],Z[h[1]],*h[2:]] for h in HIDES],patrol=[[Z[p[0]],*p[1:]] for p in PATROL],spawns=[[Z[p[0]],*p[1:]] for p in SPAWNS],creaks=CREAKS,chute=CHUTE,front=FRONT,gdoor=GDOOR,stairs=STAIRS,hole=HOLE1,mv=[dict(z=Z[q['z']],kind=q['kind'],amt=round(float(q['amt']),3),name=q['name'],rot=q['rot'],room=np.round(q['room'],2).tolist(),**{k:np.round(q[k],4).tolist() for k in('piv','spot','front')}) for q in mvs],T=Lx.T,SX=SX,DW=DW,DH=DH,WW=WW,WH=WH,WS=WS,cols=[[Z[c[0]],*[round(float(x),3) for x in c[1:7]],LP[c[7]][0]] for c in cols])
     open(O+'world.bin','wb').write(B.b); W['sheets'],tb=sheets(); W['bytes']=len(B.b)+tb+lmb; json.dump(W,open(O+'world.json','w'),separators=(',',':'))
-    ix={};SN=Bin()
-    for p in sorted(glob.glob(ROOT+'game/snd/*.mp3')): d=np.frombuffer(open(p,'rb').read(),'u1'); ix[os.path.basename(p)[:-4]]=[SN.add(d),len(d)]
-    open(O+'sound.mp3','wb').write(SN.b); json.dump(ix,open(O+'sound.json','w'),separators=(',',':'))
+    from pack import pack; print(pack())
     print({f:round(os.path.getsize(O+f)/1e6,1) for f in os.listdir(O)},'materials',len(mats),'draws',len(W['stat'])+len(W['pan']))
