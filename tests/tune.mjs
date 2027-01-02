@@ -4,7 +4,7 @@ const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftsha
 await p.goto('http://127.0.0.1:' + (process.env.PORT || 8123) + '/?nofs&nosw&q=leger'); for (let i = 0; i < 80 && !er.length && !await p.evaluate('window.__ready===true'); i++) await p.waitForTimeout(500);
 const r = await p.evaluate(async () => {
   const g = __g, S0 = g.snd; await S0.start(); S0.c.suspend(); document.querySelectorAll('.screen').forEach(e => e.classList.remove('on')); g.opt.night = false; g.newGame(); g.startDay(); g.E.render = () => { }; const M = g.mind, P = g.S.pl, L = { hum: 0, humT: 0, talk: 0, both: 0, follow: 1, cut: [], list: [], miss: [] }; let T = 0, cur = null, vox = null;
-  for (const k of ['hum1', 'hum2', 'hum3', 'humf']) if (!S0.buf.has(k)) L.miss.push(k);
+  for (const k of ['hum1', 'hum2', 'hum3', 'humg', 'humz']) if (!S0.buf.has(k)) L.miss.push(k);
   const play = S0.play.bind(S0); S0.play = (k, o = {}) => { const n = play(k, o); if (n && /^hum/.test(k)) { cur = { k, t: T, end: T + n.dur, n }; L.hum++; L.list.push(T | 0); const st = n.s.stop.bind(n.s); n.s.stop = (w) => { cur.cutAt = T; cur.end = T; st(w); }; } if (n && /^v_[kiln]/.test(k)) { L.talk++; vox = { t: T, end: T + n.dur }; if (cur && T < cur.end) L.both++; } return n; };
   S0.mv = (p, q) => { if (cur && p === cur.n.p) cur.at = { ...q }; };
   Object.assign(P, { x: 8.4, y: 3, z: 9.8, hidden: null }); const quiet = () => { g.S.wake = g.S.fade = 0; M.grace = 0; M.see = 0; P.hidden = 'h1'; g.S.hideA = 1; g.S.cut = 0; };

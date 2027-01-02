@@ -1,6 +1,6 @@
 """The tune of the game, written for it: "La berceuse de Mamie", in A minor, three beats in a bar, 16 bars.
 It climbs a fifth and falls back on the note beside (Eb: the interval that sounds wrong), and its last bar stays on G#:
-the last note, the A that would finish it, is always missing. Mamie only sings it when she keeps you (film "garde").
+the last note, the A that would finish it, is always missing. Mamie only sings it when she keeps you (film `garde` of film.js).
 Used by music.py (menu, attic, search, chase) and fredon.py (Mamie hums)."""
 # bar, beat, length in beats, note
 A1 = [(0, 0, 2, 'A4'), (0, 2, 1, 'E5'), (1, 0, 2, 'Eb5'), (1, 2, 1, 'C5'), (2, 0, 1, 'B4'), (2, 1, 1, 'C5'), (2, 2, 1, 'A4'), (3, 0, 3, 'G#4')]

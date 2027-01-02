@@ -1,4 +1,4 @@
-"""Mamie hums our tune (theme.py), mouth closed -> game/snd/hum1.mp3 (bars 1-4), hum2 (5-8), hum3 (9-16, unfinished), humf (the whole end, with the missing last note: only when she keeps you)
+"""Mamie hums our tune (theme.py), mouth closed -> game/snd/hum1.mp3 (bars 1-4), hum2 (5-8), hum3 (9-16, unfinished), humg (13-16, slowly, when she keeps you) and humz (the missing last note, heard there and nowhere else)
 Her own voice: the sound of the "m" and of the open vowel are taken from recordings of hers already in the game (v_s3, v_m3, v_s1), then WORLD sings them on the notes.
 usage: python3 tools/fredon.py   (pip install pyworld scipy), then python3 tools/pack.py"""
 from paths import ROOT, WORK
@@ -34,6 +34,6 @@ def sing(notes, beat, M, O, F, last=1.0):
 def write(k, y):
     y = y / np.abs(y).max() * .9; p = subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', 'highpass=f=120,acompressor=threshold=-20dB:ratio=2.2:attack=8:release=140,loudnorm=I=-18:TP=-2', '-ar', '24000', '-b:a', '56k', SND + k + '.mp3'], input=y.astype('<f4').tobytes(), check=True); print(f'{k} {len(y) / SR:.1f} s, {os.path.getsize(SND + k + ".mp3") // 1000} kB')
 if __name__ == '__main__':
-    M, O, F = mouths(); END = [(16, 0, 4, 'A4')]
-    for k, notes, beat in (('hum1', A1, .62), ('hum2', A2, .64), ('hum3', B + A3, .66), ('humf', A2 + B + A3 + END, .74)):
+    M, O, F = mouths()
+    for k, notes, beat in (('hum1', A1, .62), ('hum2', A2, .64), ('hum3', B + A3, .66), ('humg', A3, .80), ('humz', [(0, 0, 3.4, 'A4')], .9)):
         y, f = sing(notes, beat, M, O, F); write(k, y); g, t = pw.harvest(read(k), SR, f0_floor=120, f0_ceil=520, frame_period=FP); m = min(len(f), len(g)); ok = (f[:m] > 0) & (g[:m] > 0); d = np.abs(1200 * np.log2(g[:m][ok] / f[:m][ok])); print(f'   in tune: {np.median(d):.0f} cents from what was asked, {100 * (d < 60).mean():.0f} % of the time')
