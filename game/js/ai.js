@@ -2,16 +2,17 @@
 // how much bigger than the original model she is drawn: her steps follow, what she sees and hears does not change
 export const TALL = 1.28;
 export const LEVELS = {
-  entrainement: { name: 'Entraînement', none: true, v: 0, see: 0, hear: 0, stun: 0, checks: 0, traps: 0 },
-  facile: { name: 'Facile', v: 1.5, see: .7, hear: .72, stun: 60, checks: 2, traps: 0 }, normal: { name: 'Normal', v: 1.8, see: 1, hear: 1, stun: 40, checks: 3, traps: 1 },
-  difficile: { name: 'Difficile', v: 2.05, see: 1.3, hear: 1.2, stun: 25, checks: 4, traps: 2 }, extreme: { name: 'Extrême', v: 2.35, see: 1.7, hear: 1.45, stun: 15, checks: 6, traps: 3 } };
+  entrainement: { name: 'Entraînement', none: true, v: 0, see: 0, hear: 0, stun: 0, checks: 0, open: 0, traps: 0 },
+  // open: the chance that she opens a hiding place of the room she searches; otherwise she only walks past it, or stops in front of it
+  facile: { name: 'Facile', v: 1.5, see: .7, hear: .72, stun: 60, checks: 1, open: .12, traps: 0 }, normal: { name: 'Normal', v: 1.8, see: 1, hear: 1, stun: 40, checks: 2, open: .32, traps: 1 },
+  difficile: { name: 'Difficile', v: 2.05, see: 1.3, hear: 1.2, stun: 25, checks: 3, open: .5, traps: 2 }, extreme: { name: 'Extrême', v: 2.35, see: 1.7, hear: 1.45, stun: 15, checks: 4, open: .8, traps: 3 } };
 const TAU = Math.PI * 2, wrap = (a) => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 export class Mind {
   constructor(world, level, emit, rnd = Math.random) {
     this.w = world; this.L = LEVELS[level] || LEVELS.normal; this.emit = emit; this.rnd = rnd; this.mem = { hides: {}, decoys: [], zones: {} }; this.p = { x: 5.2, y: 3, z: 3.2 }; this.yaw = 0; this.look = 0; this.mood = 'calme'; this.day = 1; this.reset();
   }
   reset(spawn) {
-    this.path = null; this.pi = 0; this.wait = 2; this.mood = 'calme'; this.see = 0; this.stun = 0; this.bend = 0; this.task = null; this.poi = null; this.last = null; this.tSeen = 99; this.alert = 0; this.sayT = 4; this.v = 0; this.phase = 0; this.foot = 0; this.doorWait = 0; this.queue = []; this.visited = {}; this.been = {}; this.know = { doors: this.w.doors.map(d => d.open > .5), lamps: [], spots: {} }; this.trapT = 40 + this.rnd() * 40; this.stuck = 0; this.grace = 6; this.sawHide = null; this.attack = 0; this.stareT = 0; this.peer = 0; this.stareGap = 25 + this.rnd() * 35;
+    this.path = null; this.pi = 0; this.wait = 2; this.mood = 'calme'; this.see = 0; this.stun = 0; this.bend = 0; this.task = null; this.poi = null; this.last = null; this.tSeen = 99; this.alert = 0; this.sayT = 4; this.v = 0; this.phase = 0; this.foot = 0; this.doorWait = 0; this.queue = []; this.visited = {}; this.been = {}; this.know = { doors: this.w.doors.map(d => d.open > .5), lamps: [], spots: {} }; this.trapT = 40 + this.rnd() * 40; this.stuck = 0; this.grace = 6; this.sawHide = null; this.attack = 0; this.stareT = 0; this.peer = 0; this.stareGap = 25 + this.rnd() * 35; this.passed = {}; this.was = null; this.heardIn = -99;
     if (spawn) { this.p.x = spawn[1]; this.p.y = spawn[2]; this.p.z = spawn[3]; }
   }
   say(k, gap = 5) { if (this.sayT <= 0) { this.emit('say', k); this.sayT = gap + this.rnd() * 4; } }
@@ -33,7 +34,8 @@ export class Mind {
     if (this.mood === 'chasse' && this.tSeen < 1.5) return c; this.alert = Math.min(1.6, this.alert + .25 + c * .6);
     if (n.kind === 'jet') { const t = this.time; this.mem.decoys = this.mem.decoys.filter(k => t - k < 75); this.mem.decoys.push(t); if (this.mem.decoys.length >= 3) { // not fooled again: she looks around the noise instead
       this.say('d1', 8); this.startSearch(at, true); return c; } }
-    if (this.hideOf && n.kind === 'voix' && d < 3.2 && c > .35) { this.stareT = 0; this.task = { k: 'check', h: this.hideOf }; this.go(...this.hideOf[3]); this.setMood('fouille'); this.say('m1', 6); return c; }
+    if (this.hideOf && n.kind === 'voix' && d < 3.2 && c > .35) { // a voice in the furniture: she comes and listens; whoever speaks again, or speaks while she stares at it, is found
+      const h = this.hideOf, t = this.task, ago = this.time - this.heardIn; if (t && t.k === 'check' && t.h === h) return c; if (!(this.stareT > 0 && t && t.h === h) && ago < 1.5) return c; const sure = this.stareT > 0 && t && t.h === h || ago < 12; this.stareT = 0; this.bendT = 0; this.task = { k: sure ? 'check' : 'near', h }; if (!sure) this.heardIn = this.time; this.wait = 0; this.go(...h[3]); this.setMood('fouille'); this.say('m1', 6); return c; }
     if (n.kind === 'voix') this.say(this.pick(['m1', 'm2', 'm3', 'm4']), 7); else if (this.mood === 'calme') this.say(this.pick(['c1', 'c2', 'c3', 'c4', 'c5']), 7);
     // somebody who keeps talking only changes where she goes: the pause of surprise comes once, otherwise she would stand still for as long as the noise lasts
     this.poi = at; if (this.mood !== 'chasse') { const first = this.mood === 'calme'; if (first) this.setMood('mefiante'); this.calmT = 0; this.bendT = 0; this.stareT = 0; if (this.task && this.task.k === 'check') this.queue.unshift(this.task); this.task = { k: 'goto', ...at }; this.wait = first ? .55 + this.rnd() * .5 : Math.min(this.wait, .3); this.turnTo = Math.atan2(at.x - this.p.x, at.z - this.p.z); if (!this.go(at.x, at.y, at.z)) this.task = null; }
@@ -41,11 +43,12 @@ export class Mind {
   }
   startSearch(at, wide) {
     this.setMood('fouille'); this.stareT = 0; const z = this.w.zone(at.x, at.y + .5, at.z), P = this.w.P; const q = []; if (!wide) q.push({ k: 'goto', ...at });
-    const hs = P.hides.map(h => { const d = this.w.zone(h[3][0], h[3][1] + .5, h[3][2]) === z ? 0 : 1; const m = this.mem.hides[h[0]] || 0; return { h, s: (d ? .15 : 1) * (1 + m * 1.1) * (.55 + this.rnd() * .6) - Math.hypot(h[3][0] - at.x, (h[3][1] - at.y) * 3, h[3][2] - at.z) * .05 }; }).sort((a, b) => b.s - a.s);
-    const n = this.L.checks + (this.day > 3 ? 1 : 0); hs.slice(0, n).forEach((e, i) => { if (e.s > .28) q.push({ k: 'check', h: e.h, mem: this.mem.hides[e.h[0]] || 0 }); });
+    // the hiding places of this room, and those where she already found somebody on this floor. Each one is a gamble, decided once per minute: open it, stop in front of it, or walk past it
+    let n = this.L.checks + (this.day > 3 ? 1 : 0); for (const [, h, m] of P.hides.map(h => [this.rnd(), h, this.mem.hides[h[0]] || 0]).sort((a, b) => a[0] - b[0])) { if (Math.abs(h[3][1] - at.y) > 1) continue; const same = this.w.zone(h[3][0], h[3][1] + .5, h[3][2]) === z; if (!same && (!m || Math.hypot(h[3][0] - at.x, h[3][2] - at.z) > 11)) continue;
+      const a = this.rnd(), b = this.rnd(); if (this.time - (this.passed[h[0]] ?? -99) < 60) continue; this.passed[h[0]] = this.time; if (n > 0 && a < Math.min(.9, (this.L.open + .03 * (this.day - 1)) * (same ? 1 : .5) + .2 * m)) { n--; q.push({ k: 'check', h, mem: m }); } else if (same && b < .5) q.push({ k: 'near', h }); }
     const pn = P.patrol.filter(p => p[0] === z); if (pn.length) { const k = this.pick(pn); q.splice(1 + Math.floor(this.rnd() * q.length), 0, { k: 'goto', x: k[1], y: k[2], z: k[3] }); }
     if (wide) { const o = this.pick(P.patrol.filter(p => p[0] !== z && Math.abs(p[2] - at.y) < 1)); if (o) q.unshift({ k: 'goto', x: o[1], y: o[2], z: o[3] }); }
-    if (this.stareGap <= 0) { const h = this.wardrobe(at, 6.5, q.filter(k => k.k === 'check').map(k => k.h)); if (h && this.rnd() < .6) q.splice(Math.min(q.length, 1 + Math.floor(this.rnd() * q.length)), 0, { k: 'stare', h }); } this.queue = q; this.task = null; this.path = null; this.wait = .5; this.say(this.pick(['s1', 's2', 's3', 's4', 's6', 's7']), 6);
+    if (this.stareGap <= 0) { const h = this.wardrobe(at, 6.5, q.filter(k => k.h).map(k => k.h)); if (h && this.rnd() < .6) q.splice(Math.min(q.length, 1 + Math.floor(this.rnd() * q.length)), 0, { k: 'stare', h }); } this.queue = q; this.task = null; this.path = null; this.wait = .5; this.say(this.pick(['s1', 's2', 's3', 's4', 's6', 's7']), 6);
   }
   sight(S, dt) {
     const p = S.player, e = this.p; const ey = e.y + 1.35, dx = p.x - e.x, dz = p.z - e.z, hy = p.y + (p.crouch ? .75 : 1.45), d = Math.hypot(dx, hy - ey, dz); this.canSee = false; if (this.stun > 0 || this.grace > 0) return; const a = Math.abs(wrap(Math.atan2(dx, dz) - (this.yaw + this.look)));
@@ -72,20 +75,21 @@ export class Mind {
     // catching
     const dp = Math.hypot(pl.x - this.p.x, pl.z - this.p.z); if (this.mood === 'chasse' && !pl.hidden && dp < .95 && Math.abs(pl.y - this.p.y) < 1 && this.tSeen < .6) { this.emit('catch', 'chasse'); return; }
     if (this.mood === 'chasse') {
-      if (pl.hidden && this.tSeen < 1.6) this.sawHide = pl.hidden; if (this.sawHide && pl.hidden === this.sawHide) { const h = this.hideOf; if (Math.hypot(h[3][0] - this.p.x, h[3][2] - this.p.z) < 1.0 && Math.abs(h[3][1] - this.p.y) < 1) { this.found(h); return; } this.last = { x: h[3][0], y: h[3][1], z: h[3][2] }; } else if (this.sawHide && !pl.hidden) this.sawHide = null;
+      if (pl.hidden && !this.was && this.tSeen < .4) { this.sawHide = pl.hidden; this.emit('saw'); } /* only if she was looking at that very moment */ if (this.sawHide && pl.hidden === this.sawHide) { const h = this.hideOf; if (Math.hypot(h[3][0] - this.p.x, h[3][2] - this.p.z) < 1.0 && Math.abs(h[3][1] - this.p.y) < 1) { this.found(h); return; } this.last = { x: h[3][0], y: h[3][1], z: h[3][2] }; } else if (this.sawHide && !pl.hidden) this.sawHide = null;
       this.repath = (this.repath || 0) - dt; if (this.repath <= 0 && this.last) { this.repath = this.tSeen < .4 ? .25 : .8; let t = this.last; if (this.tSeen > .3 && this.tSeen < 2.5 && t.vx !== undefined) t = { x: t.x + t.vx * .8, y: t.y, z: t.z + t.vz * .8 }; if (!this.go(t.x, t.y, t.z)) this.go(this.last.x, this.last.y, this.last.z); }
       if (this.tSeen < .5) this.say(this.pick(['h2', 'h3', 'h4', 'h5', 'h6', 'h7']), 5); if (this.tSeen > 2.2 && (!this.path || this.pi >= this.path.length - 1) && !this.sawHide) { this.say(this.pick(['l1', 'l3']), 5); const l = this.last; this.startSearch({ x: l.x, y: l.y, z: l.z }, false); this.emit('lost'); }
     } else if (this.stareT > 0) this.stare(dt);
     else if (this.wait > 0) { this.wait -= dt; this.look = Math.sin(S.time * 1.5) * .75 * Math.min(1, this.wait + .3); if (this.turnTo !== undefined) { const t = wrap(this.turnTo - this.yaw); this.yaw += Math.max(-3 * dt, Math.min(3 * dt, t)); if (Math.abs(t) < .05) this.turnTo = undefined; } }
     else if (!this.path || this.pi >= this.path.length - 1) this.arrive(S); this.look *= this.wait > 0 ? 1 : Math.exp(-dt * 4); if (this.task && this.task.k === 'check' && this.bendT > 0) { this.bendT -= dt; this.bend = Math.min(1, this.bend + dt * 2.2); if (this.bendT <= 0) { this.bendT = 0; if (S.player.hidden === this.task.h[0]) { this.found(this.task.h); return; } if (this.task.mem > 0) this.mem.hides[this.task.h[0]] = Math.max(0, this.task.mem - .5); this.task = null; this.wait = .5; } } else this.bend = Math.max(0, this.bend - dt * 2);
-    this.move(dt, S); this.unstick(dt); this.traps(dt, S);
+    this.was = pl.hidden; this.move(dt, S); this.unstick(dt); this.traps(dt, S);
   }
   found(h) { this.mem.hides[h[0]] = (this.mem.hides[h[0]] || 0) + 1; this.emit('catch', 'cachette', h); }
   arrive(S) {
     this.path = null; const t = this.task; if (t && t.k === 'check' && !this.bendT) { const h = t.h; if (Math.hypot(h[3][0] - this.p.x, h[3][2] - this.p.z) < .8) { this.turnTo = Math.atan2(h[4][0] - this.p.x, h[4][2] - this.p.z); this.yaw = this.turnTo; this.bendT = 1.7; if (t.mem > 0) this.say('s5', 6); this.emit('check', h[0]); return; } this.task = null; } if (this.bendT > 0) return;
     if (t && t.k === 'stare') { const q = this.before(t.h); if (Math.hypot(q.x - this.p.x, q.z - this.p.z) < .5) { this.stareT = 3.2 + this.rnd() * 1.4; this.scratchT = this.rnd() < .45 ? 1.3 : 0; this.emit('stare', t.h[0]); return; } }
+    if (t && t.k === 'near' && Math.hypot(t.h[3][0] - this.p.x, t.h[3][2] - this.p.z) < .8) { /* she stops in front of it, sniffs, listens, and goes away */ this.turnTo = Math.atan2(t.h[4][0] - this.p.x, t.h[4][2] - this.p.z); this.wait = 1.8 + this.rnd() * 1.4; this.task = null; this.emit('near', t.h[0]); if (this.rnd() < .5) this.say('s7', 6); return; }
     if (t && t.k === 'lamp') { this.emit('lamp', t.z); this.task = null; this.wait = .8; return; } this.task = null;
-    if (this.queue.length) { const n = this.queue.shift(); this.task = n; if (n.k === 'check') { if (!this.go(...n.h[3])) this.task = null; } else if (n.k === 'stare') { const q = this.before(n.h); if (!this.go(q.x, q.y, q.z)) this.task = null; } else if (n.k === 'lamp') { const s = S.switches[n.z]; if (!s || !this.go(s[0], s[1], s[2])) this.task = null; } else if (!this.go(n.x, n.y, n.z)) this.task = null; this.wait = this.mood === 'fouille' ? .35 : .8; return; }
+    if (this.queue.length) { const n = this.queue.shift(); this.task = n; if (n.k === 'check' || n.k === 'near') { if (!this.go(...n.h[3])) this.task = null; } else if (n.k === 'stare') { const q = this.before(n.h); if (!this.go(q.x, q.y, q.z)) this.task = null; } else if (n.k === 'lamp') { const s = S.switches[n.z]; if (!s || !this.go(s[0], s[1], s[2])) this.task = null; } else if (!this.go(n.x, n.y, n.z)) this.task = null; this.wait = this.mood === 'fouille' ? .35 : .8; return; }
     if (this.mood === 'mefiante') { if (this.alert > 1.0) { this.startSearch({ ...this.p }, false); return; } if (!this.calmT) { this.calmT = 1; this.wait = 1.6; return; } this.calmT = 0; this.setMood('calme'); this.wait = .3; return; }
     if (this.mood === 'fouille') { if (this.alert > .9 && this.rnd() < .5) { this.alert -= .4; this.startSearch({ ...this.p }, true); return; } this.setMood('calme'); this.say('l2', 8); this.wait = .9; return; }
     if (this.stareGap <= 0) { const h = this.wardrobe(this.p, 7); if (h && this.rnd() < .4) { const q = this.before(h); this.task = { k: 'stare', h }; if (this.go(q.x, q.y, q.z)) { this.wait = .4 + this.rnd(); return; } this.task = null; } else if (h) this.stareGap = 15; }
