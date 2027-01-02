@@ -10,7 +10,7 @@ export class World {
       if (ax === 'z' && c === plan.front.z && y0 === 0) ops.push([plan.front.x - plan.front.w / 2, plan.front.x + plan.front.w / 2, 2.12]); if (ax === 'z' && c === plan.gdoor.z && y0 < -1) ops.push([plan.gdoor.x - plan.gdoor.w / 2, plan.gdoor.x + plan.gdoor.w / 2, y0 + 2.2]);
       const inr = ops.filter(o => o[0] > a0 - .01 && o[1] < a1 + .01).sort((p, q) => p[0] - q[0]); let p = a0; const put = (u, v, l, h) => { if (v - u > .01 && h - l > .01) ax === 'x' ? add(c - T, c + T, l, h, u, v, { wall: 1 }) : add(u, v, l, h, c - T, c + T, { wall: 1 }); };
       for (const o of inr) { put(p, o[0], y0, y1); put(o[0], o[1], o[2], y1); p = o[1]; } put(p, a1, y0, y1); };
-    for (const z in R) { const [x0, x1, z0, z1, y0, y1] = R[z]; const Y1 = y0 === 3 ? 5.6 : y0 + 2.95; wall('x', x0, z0, z1, y0, Y1); wall('x', x1, z0, z1, y0, Y1); wall('z', z0, x0, x1, y0, Y1); wall('z', z1, x0, x1, y0, Y1); }
+    for (const z in R) { const [x0, x1, z0, z1, y0, y1] = R[z]; const Y1 = y0 === 3 ? 5.6 : y0 === 0 ? 3 : 0; /* up to the next floor, without a slit */ wall('x', x0, z0, z1, y0, Y1); wall('x', x1, z0, z1, y0, Y1); wall('z', z0, x0, x1, y0, Y1); wall('z', z1, x0, x1, y0, Y1); }
     // stairs: closed side in the hall, cellar stair walls, landing railing
     const S = plan.SX, SW = plan.SW; for (let i = 0; i < 9; i++) { const a = 6.6 - 4.2 * i / 9, b = 6.6 - 4.2 * (i + 1) / 9; const h = (6.6 - b) / 4.2 * 3; add(S - .04, S + .02, 0, Math.min(h + .95, 2.95), b, a, { rail: 1 }); add(S - .05, SW, -2.9, 0, b, a, { wall: 1 }); }
     add(0, SW, -2.9, -.35, 2.3, 2.4, { wall: 1 }); add(S, S + .08, 3, 3.98, 2.4, 5.55, { rail: 1 }); add(0, S + .08, 3, 3.98, 5.5, 5.58, { rail: 1 }); add(1.05, S + .02, 0, 2.95, 2.33, 2.47, { wall: 1 }); add(0, .07, 0, 2.06, 2.33, 2.47, { wall: 1 }); add(0, S, 2.06, 2.95, 2.33, 2.47, { wall: 1 });
@@ -20,6 +20,36 @@ export class World {
     plan.doors.forEach((d, i) => { const ax = d[1], c = d[2], a = d[3], y = d[4]; const w = plan.DW / 2; const o = { i, id: d[0], ax, c, a, y, za: d[5], zb: d[6], hinge: d[7], dir: d[8], ang: 0, target: 0, open: 0 }; o.x = ax === 'x' ? c : a; o.z = ax === 'x' ? a : c; o.box = ax === 'x' ? { x0: c - .05, x1: c + .05, y0: y, y1: y + plan.DH, z0: a - w, z1: a + w, door: o } : { x0: a - w, x1: a + w, y0: y, y1: y + plan.DH, z0: c - .05, z1: c + .05, door: o }; this.doors.push(o); });
     this.front = { x0: plan.front.x - .55, x1: plan.front.x + .55, y0: 0, y1: 2.15, z0: plan.front.z - .07, z1: plan.front.z + .07, wall: 1 }; this.boxes.push(this.front); add(plan.gdoor.x - 1.7, plan.gdoor.x + 1.7, -2.9, -.6, plan.gdoor.z - .1, plan.gdoor.z + .1, { wall: 1 });
     this.boxes.push(...more); this.hash(); this.buildNav();
+  }
+  // ---- things that are thrown or put down (the walls are the same as for the player, the furniture has its real height: plan.relief, made by tools/relief.py)
+  relief() { const r = this.P.relief, b = typeof atob === 'function' ? Uint8Array.from(atob(r.d), c => c.charCodeAt(0)) : Buffer.from(r.d, 'base64'), H = new Uint16Array(r.nx * r.nz * 3); let n = 0; for (let i = 0; i < b.length; i += 3) { H.fill(b[i] | b[i + 1] << 8, n, n + b[i + 2]); n += b[i + 2]; } return this.rl = { ...r, H }; }
+  onStairs(x, z) { return x < this.P.SX + .02 && z > 2.4 && z < 6.6; }
+  // the room of a thing in the air, even close to the ceiling
+  room(x, y, z) { return this.zone(x, this.onStairs(x, z) ? y : Math.min(y, (y < -.1 ? -2.9 : y < 2.9 ? 0 : 3) + 1.9), z); }
+  // around a point: [height of what is under it, height of what is above it, 0 nothing stays there | 1 a thing can lie there | 2 a step of the stairs]
+  gap(x, y, z) {
+    const r = this.rl || this.relief(), l = y < -.1 ? 0 : y < 2.9 ? 1 : 2; if (this.onStairs(x, z)) { const i = Math.min(83, Math.floor((z - 2.4) / .05)), up = r.up[i]; if (y < up - .1) return [r.dn[i], up - .3, 2]; if (z < 5.5) return [up, 5.6, 2]; if (l < 2) return [up, 2.75, 2]; }
+    const i = Math.floor(x / r.c), k = Math.floor(z / r.c), b = this.L[l], top = [-.25, 2.75, 5.6][l]; if (i < 0 || k < 0 || i >= r.nx || k >= r.nz) return [top, top, 0]; const v = r.H[(l * r.nz + k) * r.nx + i], h = (v & 0x7fff) / 1000; return [b + h, top, v & 0x8000 || h > 1.35 ? 0 : 1];
+  }
+  // the walls, rails and shut doors that a ball would touch there
+  touch(x, y, z, r) { const L = [], t = (b) => { if (x > b.x0 - r && x < b.x1 + r && y > b.y0 - r && y < b.y1 + r && z > b.z0 - r && z < b.z1 + r) L.push(b); }; for (const b of this.near(x, z)) if (!b.prop) t(b); for (const d of this.doors) if (d.open < .55) t(d.box); return L; }
+  // moves a ball by very small steps, one axis after the other: a step that would enter something is not taken, so that it never goes through. Stops at the first shock and says which: 'wall' or 'top'
+  move(p, v, dt, r = .06) {
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(v.x), Math.abs(v.y), Math.abs(v.z)) * dt / .045)), s = dt / n; let hit = '';
+    for (let k = 0; k < n && !hit; k++) for (const a of ['x', 'z', 'y']) {
+      if (!v[a]) continue; const o = p[a], was = this.touch(p.x, p.y, p.z, r), [f0, c0] = this.gap(p.x, p.y, p.z); p[a] += v[a] * s; let no = this.touch(p.x, p.y, p.z, r).some(b => !was.includes(b)); const [f, c] = a === 'y' ? [f0, c0] : this.gap(p.x, p.y, p.z);
+      if (a !== 'y') no ||= (f > p.y - r + .06 && f > f0 + .01) || (p.y > c - .02 && p.y <= c0 - .02); else if (!no && v.y < 0 && p.y < f + r) { p.y = f + r; return 'top'; } else if (v.y > 0 && p.y > c - r) no = true;
+      if (no) { p[a] = o; v[a] *= -.28; hit = a === 'y' && v.y > 0 ? 'edge' : 'wall'; }
+    } return hit;
+  }
+  // does the eye at c see a thing lying there? (it may lie inside the box of a low piece of furniture: the last half metre does not count in the same room)
+  sees(cx, cy, cz, zone, x, y, z) { const dx = x - cx, dy = y - cy, dz = z - cz, k = this.zone(x, y + .2, z) === zone ? Math.max(.05, 1 - .5 / Math.hypot(dx, dy, dz)) : .9; return this.los(cx, cy, cz, cx + dx * k, cy + dy * k, cz + dz * k); }
+  // the places around where one can walk, in sight, the closest first
+  around(x, y, z) { const l = y < -.1 ? 0 : y < 2.9 ? 1 : 2, M = this.NX * this.NZ, out = []; for (let n = l * M; n < (l + 1) * M; n++) if (this.free[n]) { const a = this.pos[n * 3], c = this.pos[n * 3 + 2], d = Math.hypot(a - x, c - z); if (d < 2.5) out.push([a, c, d]); } return out.sort((a, b) => a[2] - b[2]).filter(q => this.los(x, y + 1.4, z, q[0], y + .6, q[1])); }
+  // can the player easily pick it up? (from several places, not only squeezed in a corner)
+  reach(x, y, z) {
+    const C = this.C, l = y < -.1 ? 0 : y < 2.9 ? 1 : 2, M = this.NX * this.NZ, I = Math.floor(x / C), K = Math.floor(z / C), ok = (n) => { if (!this.free[n]) return false; const a = this.pos[n * 3], b = this.pos[n * 3 + 1] + 1.5, c = this.pos[n * 3 + 2], d = Math.hypot(a - x, c - z); return d < 1.4 && Math.hypot(d, b - y) < 1.95 && this.sees(a, b, c, this.zone(a, b - 1, c), x, y + .08, z); };
+    let m = 0; for (let q = 0; q < 8; q++) for (let i = I - q; i <= I + q; i++) for (let k = K - q; k <= K + q; k += Math.abs(i - I) === q ? 1 : 2 * q || 1) if (i >= 0 && k >= 0 && i < this.NX && k < this.NZ && ok(l * M + k * this.NX + i) && ++m > 5) return true; for (let n = this.N0; n < this.N0 + 64; n++) if (ok(n) && (m += 3) > 5) return true; return false;
   }
   hash() { this.grid = new Map(); const C = 1; this.boxes.forEach((b, i) => { for (let x = Math.floor(b.x0 - .5); x <= Math.floor(b.x1 + .5); x++) for (let z = Math.floor(b.z0 - .5); z <= Math.floor(b.z1 + .5); z++) { const k = x * 100 + z; if (!this.grid.has(k)) this.grid.set(k, []); this.grid.get(k).push(b); } }); }
   near(x, z) { return this.grid.get(Math.floor(x) * 100 + Math.floor(z)) || []; }

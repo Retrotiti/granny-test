@@ -14,7 +14,7 @@ export function chase(seed, h, level, gap, { day = 1, T = 75, mem = 0, from } = 
     if (!on) m.p.y = 50; for (const d of w.doors) d.open += Math.max(-dt * 1.9, Math.min(dt * 1.9, d.target - d.open)); if (on) m.update(dt, S); if (m.sawHide) saw = true; }
   return [end || 'sauf', S.time - hid];
 }
-const rate = (level, gap, o = {}, n = 14) => { const c = { vu: 0, ouvre: 0, rattrape: 0, sauf: 0 }, by = {}; let N = 0; for (const h of plan.hides) for (let s = 1; s <= n; s++) { const [e] = chase(s * 7919 + 31, h, level, gap, o); c[e]++; N++; if (e === 'ouvre' || e === 'sauf') { const b = by[h[0]] ??= [0, 0]; b[0] += e === 'ouvre'; b[1]++; } } const q = c.ouvre / Math.max(1, c.ouvre + c.sauf); return { c, q, by, N }; };
+const rate = (level, gap, o = {}, n = 24) => { const c = { vu: 0, ouvre: 0, rattrape: 0, sauf: 0 }, by = {}; let N = 0; for (const h of plan.hides) for (let s = 1; s <= n; s++) { const [e] = chase(s * 7919 + 31, h, level, gap, o); c[e]++; N++; if (e === 'ouvre' || e === 'sauf') { const b = by[h[0]] ??= [0, 0]; b[0] += e === 'ouvre'; b[1]++; } } const q = c.ouvre / Math.max(1, c.ouvre + c.sauf); return { c, q, by, N }; };
 const want = { facile: [0, .2], normal: [.1, .32], difficile: [.22, .5], extreme: [.4, .75] }, only = process.argv[2];
 for (const l of only ? [only] : Object.keys(want)) {
   const a = rate(l, 3, {}, 7), b = rate(l, 6), pc = (v) => Math.round(v * 100) + ' %', t = (r) => Object.entries(r.c).map(([k, v]) => k + ' ' + pc(v / r.N)).join(', ');

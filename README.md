@@ -73,6 +73,11 @@ python3 tools/check_spots.py   # vérifie que rien ne flotte, ne traverse un meu
 node tests/flicker.mjs 0 4     # rien ne clignote (0 à 3 : quatre parts)
 node tests/rules.mjs play      # capture dans la voiture, pause, retour dans le jeu (end : images de fin)
 node tests/throw.mjs           # objets bien posés, lancer, vases qui cassent (film : photos)
+node tests/lost.mjs 8000 7     # lance et pose des milliers d'objets partout : aucun perdu, dans un mur ou impossible à reprendre
+node tests/solid.mjs 3         # le joueur court partout : jamais à travers un mur, dehors ou coincé (3 : le hasard change)
+python3 tools/check_solid.py   # après solid.mjs : ce qu'on voit et qu'on traverse, et les murs invisibles (numpy, embreex)
+python3 tools/check_lain.py 7  # après lost.mjs … 7 : les objets tombés touchent vraiment ce qui les porte
+python3 tools/relief.py        # hauteur vraie des meubles (plan.relief) : à relancer si un meuble change, ou un bloc solide
 python3 tests/ears.py          # le micro : Mamie entend la voix, pas le son du jeu (numpy, scipy, ffmpeg)
 node tests/menu.mjs            # le menu ne tremble pas
 node tests/flow.mjs things a   # portes, lampes, cachettes (c : tir et vase)

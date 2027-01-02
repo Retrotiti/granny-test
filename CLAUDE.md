@@ -2,7 +2,7 @@
 
 Résumé mis à jour le 2 janvier 2027, après une nuit de travail sur une liste de 13 points (section 5). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
-**Où on en est** : les 13 points sont faits et en ligne, rien n'est en cours. On attend les réponses de l'utilisateur :
+**Où on en est** : les 13 points et le contrôle de toutes les collisions (section 5) sont faits et en ligne, rien n'est en cours. Il a dit garder les idées pour plus tard : il a d'abord deux ou trois choses à demander, dont les collisions étaient la première. On attend les réponses de l'utilisateur :
 1. Le son sort-il bien sur la télé ? (jamais essayé en vrai)
 2. Le jeu reste-t-il fluide sur son téléphone ? (tout a été essayé sur ordinateur seulement)
 3. La capture fait-elle vraiment peur ? La nouvelle voix lui plaît-elle ? Les cachettes sont-elles assez sûres ?
@@ -98,6 +98,13 @@ Le rapport de la nuit est sur son Google Drive, dossier « Mamie t'entend - nuit
 - **Menu** : plus de tremblement de Mamie ni de sa lumière (`still` dans `picture()` et `granny.js`). `tests/menu.mjs` le mesure.
 - **Son sur la télé** : les trois traitements du micro (écho, bruit, volume) mettaient le téléphone en mode appel, et le son n'allait plus à la télé. Ils sont coupés. Pour que Mamie n'entende pas le jeu lui-même, la classe `Ears` (`audio.js`) apprend combien le son du jeu revient dans le micro, et avec quel retard, et l'enlève. `tests/ears.py` l'essaie avec de vrais sons du jeu. Limites : une voix douce passe moins bien quand le jeu est fort. **Pas encore essayé sur un vrai téléphone.**
 
+**Les collisions (2 janvier)** (demandé : la clé lancée au-dessus d'une commode avait disparu, le fusil posé près de l'escalier était coincé dans le mur du garage, « fais un check-up pour tous les objets, murs, etc. »)
+- **Causes** : un objet tombé dans un meuble était poussé vers le côté le plus proche, parfois derrière le mur ; un objet posé allait 45 cm devant le joueur sans regarder s'il y avait un mur ; une fente de 5 cm entre les étages laissait sortir des objets. Environ 2 lancers sur 100 finissaient mal, 0 sur plus de 24 000 maintenant.
+- **Un objet en l'air** avance par petits pas et n'entre jamais dans un mur ou un meuble (`move()` dans `world.js`), rebondit, puis se pose à plat (`settle()` dans `main.js`) à la vraie hauteur du meuble (`gap()`, qui lit `plan.relief`). S'il est trop long pour un endroit, il glisse du côté de celui qui l'a lancé ; dans l'escalier, il descend les marches. `reach()` exige qu'on puisse le reprendre facilement. En dernier recours, `lastPlace()`.
+- **Le joueur** (étape `solides` de `patch.py`) : 13 choses qu'on traversait sont solides (capot, pneus, linge, ciment, boîtier électrique, télé, balai...), 13 recoins trop étroits où l'on restait coincé sont fermés, et les murs invisibles autour des statues, du grand poêle, de l'échelle et du paravent suivent leur vraie forme.
+- Fente d'un millimètre en haut de l'escalier de la cave (étape `seuil_cave`).
+- **À relancer si on change un meuble ou un bloc solide** : `python3 tools/relief.py`, puis `node tests/solid.mjs`, `python3 tools/check_solid.py`, `node tests/lost.mjs 8000 7`, `python3 tools/check_lain.py 7`.
+
 **Les 7 premières corrections du 2 janvier**
 - **La voiture** n'a plus de drap. Elle est dessinée par `tools/car.py` et faite d'objets mobiles : `voiture`, `portiere`, `trappe`, `bouchon`, `capot` (posé contre le mur, pour voir la place vide de la batterie). Dans `main.js` : `CAR`, `buildCar()`, `carLook()`. L'objet en main fait briller l'endroit où il va, et le message dit « au garage ». Portière avant = clé, portière arrière = se cacher. Son ombre ne sort pas du garage (`only`), sinon elle coûte cher partout.
 - **Caché dans la voiture**, l'œil est à la place du conducteur, on tourne la tête tout autour.
@@ -177,6 +184,8 @@ Servir le jeu : `python3 -m http.server 8123 --bind 127.0.0.1 -d game`. Playwrig
 | `python3 tools/check_dark.py`, `check_back.py` | pas de face noire, pas de surface à l'envers |
 | `node tests/touch.mjs` | portes, tiroirs et voiture répondent sur toute leur surface |
 | `python3 tools/check_gaps.py` | aucune fente entre les murs |
+| `node tests/lost.mjs 8000 7` | aucun objet lancé ou posé n'est perdu |
+| `node tests/solid.mjs` puis `python3 tools/check_solid.py` | le joueur ne traverse rien et ne se coince nulle part |
 | `node tests/throw.mjs` | objets bien posés, lancer et casse des vases (`film` : photos) |
 | `python3 tests/ears.py` | Mamie entend la voix, pas le son du jeu |
 | `node tests/rules.mjs play` puis `end` | capture dans la voiture, pause, retour dans le jeu, images de fin |

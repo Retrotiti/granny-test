@@ -287,4 +287,29 @@ def noirs():   # boards whose corners are hidden inside their neighbours had no 
         m=w_>0
         if m.any(): l[m]=S_[m]/w_[m][:,None]; H.put(d,l=np.clip(np.round(l),0,255)); tot+=int(m.sum())
     print('  corners lit again',tot)
+@step
+def seuil_cave():   # above the first step of the cellar stairs the wall stopped 2 cm under the floor: one saw the garage through the bevel of the board
+    d=next(d for d in find(6,'@plA') if (abs(H.pos(d)-(1.1,-.02,2.4))<2e-3).all(1).any()); p=H.pos(d).copy(); n=H.nor(d); m=(abs(p[:,2]-2.4)<2e-3)&(abs(p[:,1]+.02)<2e-3)&(p[:,0]<1.11)&(n[:,2]>.9); assert m.sum() in(2,3,4),m.sum(); p[m,1]=-.0006; H.put(d,p)
+@step
+def solides():   # what one saw and what one bumped into were not the same (tests/solid.mjs, check_solid.py)
+    import relief; C=relief.C; maps=relief.build(H)[1]
+    # seen, but one walked through it: room, x0, x1, y0, y1, z0, z1
+    P['extra']+=[[z,*b,''] for z,*b in ((6,8.73,9.37,-2.9,-2.42,11.15,11.77),(6,4.69,5.36,-2.9,-2.54,.19,.86),(6,7.14,7.92,-2.9,-2.54,.28,.83),(6,9.22,9.53,-2.9,-1.76,7.05,8.19),(6,9.2,9.53,-1.65,-1.15,3.21,3.67),(6,9.4,9.53,-2.9,-.7,8.7,8.93),(12,10.94,11.26,-2.9,-2.44,.22,.54),(4,9.36,9.83,.6,1.12,9.2,9.8),(3,1.03,1.13,0,1.24,6.6,6.72),(3,1.06,1.54,0,1.46,.18,.38),(10,10.19,10.37,3,3.42,.96,1.14),(12,12.22,12.38,-2.9,-1.81,5.62,5.8),(11,10.18,10.3,3,3.6,8.75,8.95),
+    # slots too narrow for the player, where he was wedged and the picture shook
+    (0,4.07,4.6,3,3.5,6.77,7.14),(6,1.88,2.42,-2.9,-2.05,.07,.48),(12,9.67,10.01,-2.9,-2.03,.18,.875),(11,10.07,10.45,3,3.34,7.63,7.95),(2,9.45,9.93,3,3.97,4.07,5.13),(12,13.9,14.93,-2.9,-1.78,5.4,5.83),(7,14.345,14.93,0,.54,5.43,5.83),(6,9.15,9.53,-2.9,-1.5,4.25,4.86),(6,9.25,9.53,-2.9,-1.76,6.7,7.08),(5,5.38,5.7,0,.94,.07,.6),(7,12.8,13.13,0,.45,3.71,4.15),(10,13.59,13.97,3,3.43,1.37,1.58),(8,15.76,16.53,0,.85,12.22,12.6))]
+    # invisible walls: one box around a thing that is not a box. It is cut in slices that follow its outline
+    new=[]
+    for c in P['cols']:
+        if c[7] not in('gothic_statue','scandinavian_masonry_heater','wooden_ladder','chinese_screen_panels','spinning_wheel_01','hand_truck','BarberShopChair_01'): new.append(c); continue
+        m=maps[int(np.argmin([abs(c[2]-y) for y in relief.FLOORS]))]&0x7fff; i0,i1,k0,k1=[int(round(v/C)) for v in(c[1],c[4],c[3],c[6])]; o=m[k0:k1,i0:i1]>=280; flip=o.shape[0]>o.shape[1]; o=o.T if flip else o; u0,v0=(k0,i0) if flip else(i0,k0); S_=[]
+        for a in range(0,o.shape[1],4):
+            r=np.flatnonzero(o[:,a:a+4].any(1)); q=np.flatnonzero(o[:,a:a+4].any(0))
+            if not len(r): continue
+            b=[(u0+a+q[0])*C,(u0+a+q[-1]+1)*C,(v0+r[0])*C,(v0+r[-1]+1)*C]
+            if S_ and abs(S_[-1][1]-b[0])<.01 and abs(S_[-1][2]-b[2])<.06 and abs(S_[-1][3]-b[3])<.06: L=S_[-1]; L[1]=b[1]; L[2]=min(L[2],b[2]); L[3]=max(L[3],b[3])
+            else: S_.append(b)
+        for b in S_:
+            x0,x1,z0,z1=(*b[2:],*b[:2]) if flip else b; new.append([c[0],round(x0-.03,3),c[2],round(z0-.03,3),round(x1+.03,3),c[5],round(z1+.03,3),c[7]])   # World takes 3 cm off on each side
+        print('  ',c[7],len(S_),'slices,',round(sum((b[1]-b[0])*(b[3]-b[2]) for b in S_)/((c[4]-c[1])*(c[6]-c[3]))*100),'% of the box')
+    P['cols']=new; P['relief']=relief.build(H)[0]
 H.save()
