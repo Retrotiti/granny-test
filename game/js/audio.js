@@ -20,7 +20,7 @@ export class Sound {
   voice() { return this.ok ? Math.min(1, this.rms(this.voiceAn, this.vb) * 7) : 0; }
 }
 // The music: long pieces that fade into each other. A piece starts at its first bar, and stops for good once silent.
-const PIECES = { menu: [65.45454, 44100], amb1: [44, 24000], amb2: [46, 24000], amb3: [42, 24000], tension: [20, 32000], search: [20, 32000], chase: [24.61538, 44100], chase2: [24.61538, 44100], seen: [0, 44100], lost: [0, 32000] };
+const PIECES = { menu: [65.45454, 44100], amb1: [44, 24000], amb2: [46, 24000], amb3: [42, 24000], fond: [56, 24000], tension: [20, 32000], search: [20, 32000], chase: [24.61538, 44100], chase2: [24.61538, 44100], seen: [0, 44100], lost: [0, 32000] };
 export class Music {
   constructor(snd) { this.s = snd; this.buf = {}; this.raw = {}; this.on = {}; this.vol = 1; this.want = {}; }
   async load(list) { for (const k of list) { if (this.buf[k]) continue; try { const b = await (this.raw[k] ??= fetch('data/m_' + k + '.mp3').then(r => { if (!r.ok) throw new Error(k); return r.arrayBuffer(); })); if (!this.buf[k] && this.s.c) { this.buf[k] = true; this.buf[k] = await new OfflineAudioContext(2, 1, PIECES[k][1]).decodeAudioData(b); this.raw[k] = null; } } catch (e) { this.buf[k] = this.raw[k] = undefined; console.warn('musique illisible', k); } } }

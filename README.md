@@ -50,6 +50,7 @@ Il faut Python 3.13 avec `numpy scipy pillow bpy==5.3.1 piper-tts==1.9.3`, et `f
 
 Les sons et la voix sont déjà prêts dans `game/snd/`, les musiques dans `game/data/m_*.mp3`. Pour les refaire :
 
+- `python3 tools/fond.py` fabrique la musique légère qui joue pendant toute la partie (`m_fond.mp3`). Il faut seulement `numpy` et `ffmpeg`.
 - `python tools/music.py` écrit et joue les musiques (menu, trois ambiances, tension, recherche, poursuite, cri, fuite). Il faut `mido`, `fluidsynth` et la banque `fluid-soundfont-gm`.
 - `python tools/voice.py --check` fabrique la voix de Mamie : une voix Kokoro vieillie avec `pyworld`, plusieurs prises par phrase, la meilleure est gardée. Les modèles Kokoro et Whisper viennent des fichiers à télécharger de `k2-fsa/sherpa-onnx`.
 - `python tools/sounds.py house` puis `python tools/sounds.py voice` mettent les bruits de la maison et la voix dans `game/snd/`, et `python tools/pack.py` réunit le tout dans `data/sound.mp3`.
