@@ -1,6 +1,12 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 2 janvier 2027, après une nuit de travail sur une liste de 13 points (section 5). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé mis à jour le 2 janvier 2027, après une nuit de travail sur une liste de 13 points (section 5). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+
+**Où on en est** : les 13 points sont faits et en ligne, rien n'est en cours. On attend les réponses de l'utilisateur :
+1. Le son sort-il bien sur la télé ? (jamais essayé en vrai)
+2. Le jeu reste-t-il fluide sur son téléphone ? (tout a été essayé sur ordinateur seulement)
+3. La capture fait-elle vraiment peur ? La nouvelle voix lui plaît-elle ? Les cachettes sont-elles assez sûres ?
+4. Quelle idée veut-il ensuite ? Il répond par un numéro (section 5, « Idées gardées »). Conseillées : 13, 14 ou 15.
 
 ## 1. Le projet
 
@@ -51,21 +57,24 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 - Mamie ne reste plus bloquée (`tests/stuck.mjs`).
 - Cachettes : on voit la pièce, on tourne la tête, bouton « Sortir » dans le coin en bas à droite.
 
-**Pas encore de retour de l'utilisateur** sur la fluidité de la grande maison et sur les nouvelles cachettes.
+**Pas encore de retour de l'utilisateur** sur la fluidité de la grande maison, les cachettes, la capture et la voix.
 
 ## 5. Dernières livraisons
 
-Demander à l'utilisateur ce qu'il pense de la nuit de travail (rapport sur son Google Drive), et **si le son sort bien sur la télé maintenant**.
+Le rapport de la nuit est sur son Google Drive, dossier « Mamie t'entend - nuit du 2 janvier » : un PDF de 18 pages avec images et 4 extraits sonores (fredonnement, menu, poursuite, voix avant puis maintenant).
 
 **La nuit du 2 janvier : ses 13 points**
 1. **Berceuse** : `tools/theme.py` contient la mélodie (à nous), `tools/music.py` refait les musiques avec elle, `tools/fredon.py` la fait fredonner (`hum1` à `hum3`, et `humg` + `humz` pour la fin perdue). Dans `main.js` : `alone()` choisit quand elle fredonne ou parle seule (environ toutes les 90 s, 12 % du temps calme), `stopTune()` coupe net au moindre bruit. `tests/tune.mjs`.
 2. **Voiture** : étapes `WORK` et `work()` (serrer 4 s, verser 7 s, on lâche = on reprend où on en était). La batterie est dans le bon sens. `tests/car.mjs`. **Films** dans `film.js`, lancés par `roll(nom, suite)` : `car_` (15 s), `porte_` (10 s), `garde` (26 s). On passe un film en touchant l'écran. Dehors est fait par calcul, sans image. `tests/film.mjs car_ 3 8 12` fait les photos.
 3. **Cachettes** : quand elle fouillait une pièce, elle ouvrait presque toutes les cachettes. Maintenant chaque cachette est un pari décidé une fois par minute (`open` dans `LEVELS`) : trouvé 28 fois sur 100 en normal au lieu de 68 (facile 20, difficile 39, extrême 61). `tests/hidden.mjs`.
-4. **Autre sortie** : étude seule, dans `etudes/sortie/`. **Pas un accord pour l'ajouter.**
+4. **Autre sortie** : étude seule, dans `etudes/sortie/`. Choix : la fenêtre de la chambre d'enfant avec une corde de draps (gagné 57 fois sur 100 en difficile dans la simulation, contre 60 par la porte et 67 par la voiture ; on passe la moitié du temps à l'étage au lieu d'un tiers). **Pas un accord pour l'ajouter.**
 5. **Objets** : les outils au garage, à l'atelier ou à la cave, sur une caisse ou un établi ; les clés dans des endroits de tous les jours. `SPOTS` dans `layout.py`, `PLACE` dans `main.js`. `tests/deal.mjs` distribue 300 parties et vérifie. `tests/spotpics.mjs` fait les photos.
 6. **À travers les murs** : `inside()` et la pièce de chaque chose ; plus rien ne répond depuis une autre pièce. `tests/walls.mjs`.
 7. **Porte du garage** : elle s'arrête avant le mur. `tools/check_doors.py`.
-8. **Voix** : les 37 phrases refaites avec une autre voix française, et 6 nouvelles qu'elle dit toute seule (`a1` à `a6`, liste `ALONE`). La cause : l'ancienne voix avalait le début des mots et ajoutait un petit « et » devant, puis le vieillissement étirait les consonnes. Maintenant seules les voyelles sont vieillies (`old()` dans `tools/voice.py`), et quatre outils qui comprennent la parole choisissent la meilleure prise : comprises à 99,9 %, contre 97 % avant. Cinq phrases changent de mots (`c4`, `h1`, `m3`, `d1`, `w1`). Le cri n'a pas changé.
+8. **Voix** : les 37 phrases refaites avec une autre voix française, et 6 nouvelles qu'elle dit toute seule (`a1` à `a6`, liste `ALONE`). La cause : l'ancienne voix avalait le début des mots et ajoutait un petit « et » devant, puis le vieillissement étirait les consonnes. Maintenant seules les voyelles sont vieillies (`old()` dans `tools/voice.py`), et quatre outils qui comprennent la parole choisissent la meilleure prise : comprises à 99,9 %, contre 97 % avant. Cinq phrases changent de mots (`c4`, `h1`, `m3`, `d1`, `w1`). Le cri n'a pas changé. Personne ne l'a encore écoutée avec de vraies oreilles.
+   - **Changer ou ajouter une phrase** : l'écrire dans `LINES` de `tools/voice.py` **et** de `main.js` (`SAY` si elle doit être dite autrement qu'écrite), puis `python3 tools/voice.py <nom>`, `python3 tools/sounds.py voice`, `python3 tools/pack.py`, `python3 tools/offline.py`, `node tests/tune.mjs`.
+   - Les modèles de voix (liste en haut de `tools/voice.py`) se téléchargent depuis les « releases » de `k2-fsa/sherpa-onnx` et vont dans `work/dl/`. Si l'accès est refusé, demander d'abord ce dépôt en lecture (`add_repo`).
+   - Deux sons [ɑ̃] à la suite (« Mamie t'entend ») et les mots très courts passent mal : changer la phrase plutôt que forcer.
 9. **Capture** : `scare.js`, trois mises en scène (`FORMS` : sourire, noir, brutal), nouveaux cris (`tools/cri.py`). `tests/scare.mjs - sourire -1.1 .06 .3 .7 1.05` fait les photos. Dans la voiture, toujours « noir ».
 10. **Fin perdue** : film `garde`, au jour 5.
 11. **Bugs** : geste « retour » du téléphone (ouvre la pause au lieu de fermer le jeu : `guard()`), téléphone tenu droit (pause), sortie de la voiture moteur allumé, oreille bloquée quand on coupe le micro, image perdue par le téléphone (un toucher relance), fredonnement qui continuait au menu. `tests/phone.mjs`. **Maison** : faces noires des chaises, caisses, armoires et du lit de Mamie (étape `noirs`, `tools/check_dark.py`), nappe et assiettes à l'envers (`envers`, `bord_nappe`, `tools/check_back.py`), tonneaux noirs (`couvercles`), gros bloc de bois de la cuisine (`vide_linge`).
