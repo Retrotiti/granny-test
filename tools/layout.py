@@ -1,15 +1,16 @@
 """Plan of the house. Game axes: x east, y up, z south. Metres."""
 Z=dict(B=0,L=1,G=2,H=3,S=4,K=5,A=6,T=7,Q=8,C=9,W=10,E=11,V=12,M=13)
 ZN=['Chambre','Palier','Chambre de Mamie','Entrée','Salon','Cuisine','Garage','Salle à manger','Bibliothèque','Couloir','Salle de bain',"Chambre d'enfant",'Cave','Atelier']
-Y0,YC=0.,2.75; Y1,Y1C=3.,5.6; YB,YBC=-2.9,-.25; X0,X1=0.,15.; Z0,Z1=0.,12.; SX=1.1; T=.07
+Y0,YC=0.,2.75; Y1,Y1C=3.,5.6; YB,YBC=-2.9,-.25; X0,X1=0.,15.; Z0,Z1=0.,12.; SX=1.1; T=.07; SW=1.25   # SW: garage side of the wall along the cellar stairs (its other side is SX-T)
 XM=4.   # wall between the hall (and the landing) and the rooms
 ZM=5.9  # wall between the kitchen side and the living side, ground floor and cellar
 XK=9.6  # kitchen | dining room, garage | cellar rooms
 XS=10.  # living room | library, and the same upstairs
+XQ,ZQ=16.6,13.4   # the library goes further than the rest of the house, to the east and to the south
 ZN1,ZN2=5.2,6.7   # the corridor upstairs
 # zone: rect x0,x1,z0,z1,floor,ceiling
 RECT={'B':(XM,XS,ZN2,Z1,Y1,Y1C),'L':(X0,XM,Z0,Z1,Y1,Y1C),'G':(XM,XS,Z0,ZN1,Y1,Y1C),'H':(X0,XM,Z0,Z1,Y0,YC),'S':(XM,XS,ZM,Z1,Y0,YC),'K':(XM,XK,Z0,ZM,Y0,YC),'A':(X0,XK,Z0,Z1,YB,YBC),
-'T':(XK,X1,Z0,ZM,Y0,YC),'Q':(XS,X1,ZM,Z1,Y0,YC),'C':(XM,X1,ZN1,ZN2,Y1,Y1C),'W':(XS,X1,Z0,ZN1,Y1,Y1C),'E':(XS,X1,ZN2,Z1,Y1,Y1C),'V':(XK,X1,Z0,ZM,YB,YBC),'M':(XK,X1,ZM,Z1,YB,YBC)}
+'T':(XK,X1,Z0,ZM,Y0,YC),'Q':(XS,XQ,ZM,ZQ,Y0,YC),'C':(XM,X1,ZN1,ZN2,Y1,Y1C),'W':(XS,X1,Z0,ZN1,Y1,Y1C),'E':(XS,X1,ZN2,Z1,Y1,Y1C),'V':(XK,X1,Z0,ZM,YB,YBC),'M':(XK,X1,ZM,Z1,YB,YBC)}
 DW,DH=.98,2.06
 # doors: id, axis of the wall ('x' = wall at constant x), wall coord, centre along wall, floor y, zone a, zone b, hinge side, open direction
 DOORS=[('D1','x',XM,9.4,Y0,'H','S',1,1),('D2','x',XM,1.6,Y0,'H','K',-1,1),('D3','z',ZM,8.6,Y0,'K','S',1,1),('D4','z',ZN2,7.4,Y1,'C','B',-1,1),('D5','z',ZN1,7.9,Y1,'G','C',1,-1),('D6','x',XS,3.5,Y1,'G','W',1,1),('D7','z',2.4,.56,Y0,'H','A',-1,-1),
@@ -17,15 +18,15 @@ DOORS=[('D1','x',XM,9.4,Y0,'H','S',1,1),('D2','x',XM,1.6,Y0,'H','K',-1,1),('D3',
 ('D15','x',XK,2.2,YB,'A','V',-1,1),('D16','x',XK,9.9,YB,'A','M',-1,1),('D17','z',ZM,13.4,YB,'V','M',1,1)]
 WW,WH,WS=1.2,1.5,.85
 # windows: zone, axis, wall, centre, floor y, boards, height of the sill, width, height
-WINDOWS=[('S','z',Z1,6.85,Y0,0),('Q','z',Z1,12.5,Y0,0),('Q','x',X1,9.5,Y0,2),('T','x',X1,2.9,Y0,0),('T','z',Z0,11.3,Y0,3),('K','z',Z0,8.45,Y0,0,1.12,1.2,1.15),('B','z',Z1,7.,Y1,0),('E','z',Z1,12.6,Y1,0),('E','x',X1,9.3,Y1,3),('G','z',Z0,9.05,Y1,0),('W','x',X1,2.4,Y1,0,1.2,1.1,1.05),('L','z',Z1,2.3,Y1,0),('C','x',X1,5.95,Y1,0,.8,.84,1.5)]
+WINDOWS=[('S','z',Z1,6.85,Y0,0),('Q','z',ZQ,13.3,Y0,0),('Q','x',XQ,9.75,Y0,2),('T','x',X1,2.9,Y0,0),('T','z',Z0,11.3,Y0,3),('K','z',Z0,8.45,Y0,0,1.12,1.2,1.15),('B','z',Z1,7.,Y1,0),('E','z',Z1,12.6,Y1,0),('E','x',X1,9.3,Y1,3),('G','z',Z0,9.05,Y1,0),('W','x',X1,2.4,Y1,0,1.2,1.1,1.05),('L','z',Z1,2.3,Y1,0),('C','x',X1,5.95,Y1,0,.8,.84,1.5)]
 WINDOWS=[w if len(w)>6 else (*w,WS,WW,WH) for w in WINDOWS]
 side=lambda z,ax,c:-1 if abs(RECT[z][1 if ax=='x' else 3]-c)<.01 else 1   # which way the inner face of a wall looks, seen from zone z
 # lamps: zone: light position
-LAMPS={'B':(7.,Y1C-.62,9.4),'L':(2.45,Y1C-.62,7.),'G':(7.,Y1C-.62,2.9),'H':(2.45,YC-.62,7.2),'S':(7.,YC-.66,9.),'K':(6.7,YC-.62,3.),'A':(4.2,YBC-.75,6.),'T':(12.5,YC-.66,2.9),'Q':(12.5,YC-.62,9.3),'C':(9.5,Y1C-.62,5.95),'W':(12.5,Y1C-.62,2.7),'E':(12.5,Y1C-.62,9.3),'V':(12.2,YBC-.62,3.),'M':(12.3,YBC-.75,9.)}
+LAMPS={'B':(7.,Y1C-.62,9.4),'L':(2.45,Y1C-.62,7.),'G':(7.,Y1C-.62,2.9),'H':(2.45,YC-.62,7.2),'S':(7.,YC-.66,9.),'K':(6.7,YC-.62,3.),'A':(4.2,YBC-.75,6.),'T':(12.5,YC-.66,2.9),'Q':(13.3,YC-.62,9.7),'C':(9.5,Y1C-.62,5.95),'W':(12.5,Y1C-.62,2.7),'E':(12.5,Y1C-.62,9.3),'V':(12.2,YBC-.62,3.),'M':(12.3,YBC-.75,9.)}
 # lamps calculated together: two neighbour rooms are never in the same group
 GROUPS=[('H','T','G','B','V'),('S','L','W','E','A'),('K','Q','C','M')]
 # second light of each room: x,y,z, radius (lamps, hearth, stove, candles)
-SEC={'K':(5.84,Y0+.985,.565,.05),'B':(8.35,Y1+1.06,7.15,.03),'S':(6.2,Y0+.42,ZM+.32,.12),'A':(2.15,YB+1.02,.75,.13),'G':(6.02,Y1+1.62,4.8,.03),'H':(3.62,Y0+1.33,5.18,.03),'L':(.42,Y1+1.29,8.,.03),'T':(12.5,Y0+1.24,2.9,.03),'Q':(12.72,Y0+1.06,10.3,.03),'C':(9.55,Y1+1.24,5.47,.03),'W':(11.5,Y1+1.615,4.82,.03),'E':(14.55,Y1+1.06,7.62,.03),'V':(11.75,YB+1.31,.52,.03),'M':(13.62,YB+.50,8.1,.06)}
+SEC={'K':(5.84,Y0+.985,.565,.05),'B':(8.35,Y1+1.06,7.15,.03),'S':(6.2,Y0+.42,ZM+.32,.12),'A':(2.15,YB+1.02,.75,.13),'G':(6.02,Y1+1.62,4.8,.03),'H':(3.62,Y0+1.33,5.18,.03),'L':(.42,Y1+1.29,8.,.03),'T':(12.5,Y0+1.24,2.9,.03),'Q':(13.32,Y0+1.06,10.8,.03),'C':(9.55,Y1+1.24,5.47,.03),'W':(11.5,Y1+1.615,4.82,.03),'E':(14.55,Y1+1.06,7.62,.03),'V':(11.75,YB+1.31,.52,.03),'M':(13.62,YB+.50,8.1,.06)}
 # more small flames of the same rooms (they go in the calculated light only)
 SEC2=[('H',3.55,Y0+1.23,.5,.03),('L',1.12,Y1+1.24,.36,.03)]
 SECC={'K':(1,.45,.14,.55),'B':(1,.55,.2,1.5),'S':(1,.42,.12,5.5),'A':(1,.36,.09,3.4),'G':(1,.58,.24,1.3),'H':(1,.57,.24,1.1),'L':(1,.57,.24,1.1),'T':(1,.57,.24,1.5),'Q':(1,.66,.34,1.7),'C':(1,.57,.24,.9),'W':(1,.57,.24,1.1),'E':(1,.55,.2,1.3),'V':(1,.57,.24,1.3),'M':(1,.36,.09,2.2)}
@@ -67,8 +68,8 @@ P=[
 ('WoodenTable_03','T',13.3,Y0,.40,0,1.05,'b',{}),('bull_head','T',13.3,Y0+.87,.33,0,1,None,{}),('brass_candleholders','T',12.5,Y0+.785,2.9,0,.55,None,CAN),('brass_goblets','T',13.75,Y0+.785,2.9,90,.62,None,{}),('carrot_cake','T',11.9,Y0+.80,2.9,0,1.25,None,{'tint':(.50,.46,.36)}),('ceramic_pot','T',13.15,Y0+.785,2.95,30,.62,None,{}),
 ('chinese_screen_panels','T',10.35,Y0,.62,35,1,'b',{}),('fancy_picture_frame_02','T',11.7,Y0+1.65,ZM-T-.005,180,1.2,None,{}),('wooden_bookshelf_worn','T',10.45,Y0,5.52,180,.95,'b',{}),('gallinera_table','T',14.6,Y0,5.0,-90,1.1,'b',{}),('brass_vase_03','T',14.62,Y0+.54,5.15,0,1.4,None,{}),
 # library
-('wooden_bookshelf_worn','Q',10.38,Y0,9.35,90,1,'b',{}),('wooden_bookshelf_worn','Q',10.38,Y0,10.75,90,1,'b',{}),('wooden_bookshelf_worn','Q',11.9,Y0,6.28,0,1,'b',{}),('wooden_bookshelf_worn','Q',14.62,Y0,7.75,-90,1,'b',{}),('wooden_bookshelf_worn','Q',12.45,Y0,8.1,180,1,'b',{}),
-('round_wooden_table_01','Q',12.9,Y0,10.35,0,.76,'b',{}),('industrial_pipe_lamp','Q',12.75,Y0+.765,10.25,-120,1,None,{'sec':1}),('vintage_microscope','Q',13.12,Y0+.765,10.52,200,.9,None,{}),('GreenChair_01','Q',13.75,Y0,10.0,-115,1,'b',{}),('ArmChair_01','Q',11.95,Y0,11.1,140,1,'b',{}),('vintage_wooden_drawer_01','Q',14.50,Y0,11.1,-90,.78,'b',{}),('horse_head','Q',14.6,Y0+.855,11.4,-110,.9,None,{}),
+('wooden_bookshelf_worn','Q',10.38,Y0,9.35,90,1,'b',{}),('wooden_bookshelf_worn','Q',10.38,Y0,10.75,90,1,'b',{}),('wooden_bookshelf_worn','Q',10.38,Y0,12.15,90,1,'b',{}),('wooden_bookshelf_worn','Q',11.9,Y0,6.28,0,1,'b',{}),('wooden_bookshelf_worn','Q',15.65,Y0,6.28,0,1,'b',{}),('wooden_bookshelf_worn','Q',16.22,Y0,7.75,-90,1,'b',{}),('wooden_bookshelf_worn','Q',12.45,Y0,8.1,180,1,'b',{}),
+('round_wooden_table_01','Q',13.5,Y0,10.85,0,.76,'b',{}),('industrial_pipe_lamp','Q',13.35,Y0+.765,10.75,-120,1,None,{'sec':1}),('vintage_microscope','Q',13.72,Y0+.765,11.02,200,.9,None,{}),('GreenChair_01','Q',14.25,Y0,10.3,-115,1,'b',{}),('ArmChair_01','Q',12.45,Y0,11.8,140,1,'b',{}),('vintage_wooden_drawer_01','Q',16.10,Y0,11.6,-90,.78,'b',{}),('horse_head','Q',16.2,Y0+.855,11.9,-110,.9,None,{}),('gothic_statue','Q',16.05,Y0,12.9,225,.86,'b',{}),
 # kitchen
 ('electric_stove','K',5.95,Y0,.42,0,1.1,'b',{}),('painted_wooden_cabinet','K',6.95,Y0,.40,0,.95,'b',{}),('painted_wooden_cabinet_02','K',5.0,Y0,5.46,180,.98,'b',{}),('dining_table','K',6.7,Y0,3.3,0,.92,'b',{}),
 ('painted_wooden_chair_01','K',5.9,Y0,4.36,175,1,'b',{}),('painted_wooden_chair_01','K',7.45,Y0,2.3,10,1,'b',{}),('painted_wooden_chair_01','K',5.2,Y0,3.1,80,1,'b',{}),('brass_pot_01','K',7.2,Y0+1.125,.42,0,1,None,{}),('pot_enamel_01','K',5.84,Y0+.999,.565,30,1,None,{}),
@@ -93,7 +94,7 @@ EXTRA=[('K',4.62,5.38,0,2.75,0,.62,'w'),('S',5.42,6.98,0,1.2,ZM+T,ZM+.38,''),('K
 SPOTS=[('s0','B',9.5,Y1+.02,10.9,'valise'),('s1','B',8.45,Y1+.02,8.55,'pied du lit'),('s2','L',.42,Y1+.82,7.6,'console'),('s3','L',.5,Y1+.02,.55,'coin du palier'),('s4','G',5.62,Y1+1.16,4.8,'commode'),('s5','G',6.05,Y1+.02,.5,'côté du lit'),('s6','G',8.7,Y1+.02,.55,'sous la fenêtre'),
 ('s7','H',3.65,Y0+.87,5.5,'console'),('s8','H',.55,Y0+.36,11.45,'caisse'),('s9','S',6.2,Y0+.39,7.85,'table basse'),('s10','S',9.6,Y0+.02,6.35,'coin du salon'),('s11','S',4.5,Y0+.02,10.9,'pied de la bibliothèque'),('s12','K',7.25,Y0+.775,3.53,'table'),('s13','K',9.02,Y0+.925,.38,'évier'),('s14','K',5.0,Y0+1.15,5.35,'vaisselier'),
 ('s15','A',3.35,YB+.47,.95,'caisse'),('s16','A',1.6,YB+.93,3.3,'étagère'),('s17','A',9.15,YB+.95,6.2,'étagère'),('s18','A',4.6,YB+.02,10.9,'sol du garage'),('s19','A',6.8,YB+.4,.6,'carton'),
-('s20','T',11.35,Y0+.80,2.7,'bout de la table'),('s21','T',12.9,Y0+.89,.45,'buffet'),('s22','T',14.55,Y0+.02,.55,'coin de la salle à manger'),('s23','Q',12.95,Y0+.78,10.05,'table de lecture'),('s24','Q',14.5,Y0+.02,6.35,'derrière la porte'),('s25','Q',10.4,Y0+.02,11.65,'coin de la bibliothèque'),
+('s20','T',11.35,Y0+.80,2.7,'bout de la table'),('s21','T',12.9,Y0+.89,.45,'buffet'),('s22','T',14.55,Y0+.02,.55,'coin de la salle à manger'),('s23','Q',13.55,Y0+.78,10.55,'table de lecture'),('s24','Q',14.5,Y0+.02,6.35,'derrière la porte'),('s25','Q',10.4,Y0+.02,13.1,'coin de la bibliothèque'),
 ('s26','C',13.6,Y1+.02,6.45,'pied du fauteuil roulant'),('s27','W',13.3,Y1+.45,1.15,'tabouret'),('s28','W',14.5,Y1+.02,.5,'coin de la salle de bain'),('s29','W',10.4,Y1+.02,2.3,'pied du mur'),('s30','E',12.55,Y1+.52,9.95,'petite table'),('s31','E',10.5,Y1+.02,11.55,'coin des jouets'),('s32','E',14.45,Y1+.02,11.6,'sous la chaise à bascule'),
 ('s33','V',10.3,YB+.85,.55,'tonneau'),('s34','V',12.9,YB+.93,.45,'casier'),('s35','V',10.15,YB+.36,5.3,'caisse'),('s36','M',12.85,YB+.89,11.45,'établi'),('s37','M',14.5,YB+.02,6.4,'coin de la chaudière'),('s38','M',10.3,YB+.02,6.35,"coin de l'atelier")]
 # hiding places: id, zone, label, stand point, eye, view, where the button appears (default: the eye)
@@ -107,7 +108,7 @@ HIDES=[('h1','B','Sous le lit',(8.45,Y1,8.2),(9.02,Y1+.24,7.95),dict(k='sol')),(
 ('h11','V','Dans le grand tonneau',(13.35,YB,4.75),(13.84,YB+1.04,4.85),dict(k='couvercle',lim=(-1.,1.)),(14.35,YB+1.0,4.95))]
 SPAWNS=[('G',5.7,Y1,3.5),('S',8.6,Y0,8.3),('K',5.4,Y0,1.9),('A',4.4,YB,7.6),('H',2.4,Y0,1.2),('T',10.5,Y0,2.0),('Q',11.4,Y0,8.),('V',12.,YB,2.6),('M',11.2,YB,8.6),('W',11.8,Y1,2.6)]
 PATROL=[('B',7.2,Y1,9.9),('B',5.9,Y1,8.2),('L',2.3,Y1,8.6),('L',2.3,Y1,1.8),('L',2.5,Y1,11.),('G',5.8,Y1,2.2),('G',8.5,Y1,3.3),('H',2.3,Y0,10.6),('H',2.3,Y0,1.2),('H',2.2,Y0,5.2),('S',4.9,Y0,8.5),('S',8.6,Y0,8.7),('S',7.0,Y0,10.6),('K',5.4,Y0,1.9),('K',8.6,Y0,1.5),('K',8.6,Y0,4.6),('A',3.9,YB,9.6),('A',3.6,YB,2.2),('A',8.3,YB,3.4),
-('T',10.4,Y0,2.4),('T',12.5,Y0,4.85),('T',12.4,Y0,1.2),('Q',11.4,Y0,7.3),('Q',12.0,Y0,9.4),('Q',13.6,Y0,9.0),('C',5.6,Y1,5.95),('C',12.9,Y1,5.95),('W',12.6,Y1,3.5),('W',11.6,Y1,1.6),('E',11.4,Y1,8.9),('E',13.4,Y1,8.2),('E',11.4,Y1,11.2),('V',11.2,YB,2.3),('V',13.0,YB,3.6),('M',11.0,YB,8.4),('M',13.0,YB,10.3),('M',12.6,YB,7.1)]
+('T',10.4,Y0,2.4),('T',12.5,Y0,4.85),('T',12.4,Y0,1.2),('Q',11.4,Y0,7.3),('Q',11.8,Y0,9.7),('Q',14.2,Y0,9.0),('Q',15.2,Y0,11.5),('C',5.6,Y1,5.95),('C',12.9,Y1,5.95),('W',12.6,Y1,3.5),('W',11.6,Y1,1.6),('E',11.4,Y1,8.9),('E',13.4,Y1,8.2),('E',11.4,Y1,11.2),('V',11.2,YB,2.3),('V',13.0,YB,3.6),('M',11.0,YB,8.4),('M',13.0,YB,10.3),('M',12.6,YB,7.1)]
 CREAKS=[(6.4,Y1,10.4,.55),(2.3,Y1,6.0,.5),(1.9,Y1,2.0,.5),(5.9,Y1,3.1,.55),(2.3,Y0,8.1,.5),(8.5,Y0,9.4,.55),(4.9,Y0,8.2,.5),(8.6,Y1,5.95,.5),(11.6,Y1,5.95,.5),(13.2,Y1,8.6,.5),(10.6,Y0,4.4,.5),(11.3,Y0,8.4,.5)]
 CHUTE=dict(x=5.0,z=.07,y=Y1+.55,out=(5.0,YB,1.1),box=(4.62,5.38,0,.62))
 STAIRS=dict(up=(T,SX,6.6,Y0,2.4,Y1),down=(T,SX,2.4,Y0,6.6,YB)); HOLE1=(0,SX,2.4,5.5)
@@ -117,7 +118,7 @@ START=(8.35,Y1,8.7,.45)
 LIVE=dict(rock=('E',14.05,Y1,11.15,-2.45),clock=(3.7,Y1+1.6,4.15),tv=(9.35,Y0+.93,9.5),car=dict(x=5.95,y=YB,batt=7.255,start=8.72,fuel=10.615),tube=(6.7,Y0+2.116,3.0),title=dict(her=(2.02,0,3.3),eye=(1.52,0,4.80)))
 # lamp fixtures: model, zone, x,y,z, rot, scale
 FIX=[('Chandelier_02','G',7.,Y1C-.88,2.9,0,.96),('Chandelier_03','H',2.45,YC,7.2,0,.72),('Chandelier_01','S',7.,YC,9.,0,1.0),('caged_hanging_light','K',6.7,YC,3.,0,.86),('hanging_industrial_lamp','A',4.2,YBC+.02,6.,0,.62),('lantern_chandelier_01','T',12.5,YC,2.9,0,.95),('hanging_industrial_lamp','M',12.3,YBC+.02,9.,0,.62)]
-BULBS=[('B',7.,Y1C,9.4),('L',2.45,Y1C,7.),('Q',12.5,YC,9.3),('C',9.5,Y1C,5.95),('W',12.5,Y1C,2.7),('E',12.5,Y1C,9.3),('V',12.2,YBC,3.)]
+BULBS=[('B',7.,Y1C,9.4),('L',2.45,Y1C,7.),('Q',13.3,YC,9.7),('C',9.5,Y1C,5.95),('W',12.5,Y1C,2.7),('E',12.5,Y1C,9.3),('V',12.2,YBC,3.)]
 # furniture that opens. model: {part of the model: (kind, how far, what can fit inside, name)}
 # slide = drawer (metres), turn = door (degrees around its hinge), tip = lid or oven door (degrees around its lower or back edge)
 MOVE={'painted_wooden_nightstand':{'painted_wooden_nightstand_drawer':('slide',.25,'s','tiroir')},

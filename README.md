@@ -44,7 +44,7 @@ Il faut Python 3.13 avec `numpy scipy pillow bpy==5.3.1 piper-tts==1.9.3`, et `f
 4. **Lumière** : `bake.py` avec `ao`, `lampD`, `lampI`, puis `other`. C'est l'étape longue, environ deux heures. Ajouter `fast` donne un brouillon en trois minutes. Ensuite, relancer la même commande ne calcule que les meubles qui ont changé (`light.py` dit ce qui manque) ; ajouter les lettres des pièces dont les murs sont à refaire, par exemple `bake.py other AK`.
 5. **Casserole** : `python tools/pot.py` efface les flammes peintes (le jeu a de vraies flammes).
 6. **Assemblage** : `python tools/export.py` (ou `export.py fast` avec la lumière brouillon). Il écrit dans `game/data/`.
-7. **Retouches** : `python3 tools/patch.py`, toujours en dernier. Il pose la voiture (`tools/car.py`), ferme les fentes et décale les serviettes directement dans `game/data/`.
+7. **Retouches** : `python3 tools/patch.py`, toujours en dernier. Il pose la voiture (`tools/car.py`), ferme les fentes, décale les serviettes, épaissit le mur de la cave, agrandit la bibliothèque et accroche les tableaux directement dans `game/data/`. `tools/relight.py` recalcule la lumière d'une seule pièce (`pip install bpy scipy`), `tools/tableaux.py` peint les 16 tableaux (`pip install bpy scikit-image scipy`, environ 10 minutes).
 8. **Contrôle** : `python tools/check_overlap.py` cherche les surfaces posées exactement l'une sur l'autre, qui clignotent quand on bouge. Il doit en trouver 0. `python tools/check_holes.py` cherche les fentes par où on verrait du vide, et `python tools/check_rest.py` les objets qui flottent ou s'enfoncent dans les meubles.
 
 ## Son et musique
@@ -65,6 +65,9 @@ node tests/flow.mjs front      # sortie par la porte
 node tests/flow.mjs car        # sortie par la voiture
 node tests/touch.mjs           # portes, tiroirs et voiture répondent sur toute leur surface
 python3 tools/check_gaps.py    # aucune fente entre les murs (numpy, embreex)
+node tests/throw.mjs           # objets bien posés, lancer, vases qui cassent (film : photos)
+python3 tests/ears.py          # le micro : Mamie entend la voix, pas le son du jeu (numpy, scipy, ffmpeg)
+node tests/menu.mjs            # le menu ne tremble pas
 node tests/flow.mjs things a   # portes, lampes, cachettes (c : tir et vase)
 node tests/flow.mjs things d   # chaque objet peut être atteint
 node tests/flow.mjs things e0  # chaque tiroir et placard s'ouvre (suite avec e1, e2, e3…)

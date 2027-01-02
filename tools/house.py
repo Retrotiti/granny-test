@@ -138,8 +138,8 @@ for k in range(12):    # panelled side under the stairs (hall side) and plaster 
     strip('H','wains',[(SX,0,za),(SX,0,zb),(SX,yb-.02,zb),(SX,max(ya-.02,0),za)],(1,0,0)); strip('A','ceilA',[(T,ya-.20,za),(SX-T,ya-.20,za),(SX-T,yb-.20,zb),(T,yb-.20,zb)],(0,-1,0))
     strip('A','plA',[(SX-T,0,za),(SX-T,0,zb),(SX-T,max(.001,yb-.2),zb),(SX-T,max(0,ya-.2),za)],(-1,0,0)); strip('A','plA',[(T,YBC,za),(T,YBC,zb),(T,yb-.2,zb),(T,ya-.2,za)],(1,0,0))
     strip('A','plA',[(SX-T,YB,za),(SX-T,YB,zb),(SX-T,0,zb),(SX-T,0,za)],(-1,0,0))
-    strip('A','plA',[(SX,YB,za),(SX,YB,zb),(SX,YBC,zb),(SX,YBC,za)],(1,0,0))
-strip('A','plA',[(T,YBC,6.6),(SX,YBC,6.6),(SX,0,6.6),(T,0,6.6)],(0,0,-1)); strip('A','plA',[(0,YB,2.33),(SX,YB,2.33),(SX,YBC,2.33),(0,YBC,2.33)],(0,0,-1)); strip('A','plA',[(0,YB,2.4),(SX,YB,2.4),(SX,-.02,2.4),(0,-.02,2.4)],(0,0,1))
+    strip('A','plA',[(SW,YB,za),(SW,YB,zb),(SW,YBC,zb),(SW,YBC,za)],(1,0,0))
+strip('A','plA',[(T,YBC,6.6),(SX,YBC,6.6),(SX,0,6.6),(T,0,6.6)],(0,0,-1)); strip('A','plA',[(0,YB,2.33),(SW,YB,2.33),(SW,YBC,2.33),(0,YBC,2.33)],(0,0,-1)); strip('A','plA',[(SW,YB,2.33),(SW,YB,2.4),(SW,YBC,2.4),(SW,YBC,2.33)],(1,0,0)); strip('A','plA',[(SX-T,YB,6.6),(SW,YB,6.6),(SW,YBC,6.6),(SX-T,YBC,6.6)],(0,0,1)); strip('A','plA',[(0,YB,2.4),(SX,YB,2.4),(SX,-.02,2.4),(0,-.02,2.4)],(0,0,1))
 # wall with the cellar door (plane z=2.4, under the landing)
 cx=.56; 
 for s,nz in((2.34,-1),(2.46,1)):
@@ -174,7 +174,7 @@ for q in(6.62,7.30): box(V('K','trim'),(q-.012,1.66,T),(q+.012,1.86,T+.03),1.,.0
 # bed: mattress, pillow, blanket on the iron frame
 bx,by,bz=9.25,Y1,7.85; box(V('B','linen'),(bx-.42,by+.50,bz-.93),(bx+.42,by+.66,bz+.93),.5,.05,seg=.3); box(V('B','linen'),(bx-.32,by+.65,bz-.88),(bx+.32,by+.78,bz-.50),.4,.06,seg=.2,rot=R('y',6)); box(V('B','velvet'),(bx-.47,by+.40,bz-.15),(bx+.47,by+.685,bz+.95),.5,.06,seg=.25)
 # rugs (thin, vertex lit)
-for z,x0,x1,z0,z1,y in(('S',5.0,7.4,6.95,8.5,0),('H',1.75,2.95,2.6,10.4,0),('B',5.6,7.9,8.5,10.6,Y1),('G',5.3,6.7,1.9,3.7,Y1),('L',1.9,3.0,1.8,9.6,Y1),('C',4.35,13.5,5.6,6.3,Y1),('T',10.55,14.5,1.3,4.5,0),('Q',11.6,14.1,8.95,11.4,0),('E',11.2,13.5,8.5,11.0,Y1)): box(V(z,'rug'),(x0,y,z0),(x1,y+.012,z1),.9,.004,seg=.3)
+for z,x0,x1,z0,z1,y in(('S',5.0,7.4,6.95,8.5,0),('H',1.75,2.95,2.6,10.4,0),('B',5.6,7.9,8.5,10.6,Y1),('G',5.3,6.7,1.9,3.7,Y1),('L',1.9,3.0,1.8,9.6,Y1),('C',4.35,13.5,5.6,6.3,Y1),('T',10.55,14.5,1.3,4.5,0),('Q',12.1,14.9,9.4,12.3,0),('E',11.2,13.5,8.5,11.0,Y1)): box(V(z,'rug'),(x0,y,z0),(x1,y+.012,z1),.9,.004,seg=.3)
 # stove pipe, garage beams, pipes
 bx,bz=2.15,.75; hd=V('A','metal'); lathe(hd,(bx,YB+1.70,bz),[(.36,0),(.37,.05),(.10,.34),(.10,.36)],22); lathe(hd,(bx,YB+1.70,bz),[(.095,.35),(.355,.05),(.35,0),(.36,0)],22); tube(hd,[(bx,YB+2.04,bz),(bx,YBC,bz)],.095,14)
 for q in(-1,1): tube(hd,[(bx+q*.34,YB+1.74,bz),(bx+q*.34,YBC,bz)],.006,5)
@@ -278,7 +278,7 @@ def books(z,x,y,zz,rot,sc=1.,fill=(1,)*6,rows=1):
                     if a+t>e: a=e; break
                     last=j==n-1 and a+t+.10<e and h>.14; book(z,M,(a+(.0 if not last else .012+h*.16),ys*sc,zf*sc-rb.uniform(0,.014)),t,h,d,tilt=9.2 if last else 0); a+=t+.0012+(h*.17+.03 if last else 0)
                 if rb.random()<.35: a+=rb.uniform(.02,.12)
-books('S',5.0,Y0,11.62,180,1.,(.75,.95,.9,1,.9,.6)); books('Q',10.38,Y0,9.35,90,1.,(.9,1,1,1,1,.85)); books('Q',10.38,Y0,10.75,90,1.,(.9,1,.95,1,1,.8)); books('Q',11.9,Y0,6.28,0,1.,(.95,1,1,.95,1,.9)); books('Q',14.62,Y0,7.75,-90,1.,(.8,1,1,1,.95,.7)); books('Q',12.45,Y0,8.1,180,1.,(.9,1,.95,1,.9,.6),2); books('T',10.45,Y0,5.52,180,.95,(.25,.45,0,0,0,.3))
+books('S',5.0,Y0,11.62,180,1.,(.75,.95,.9,1,.9,.6)); books('Q',10.38,Y0,9.35,90,1.,(.9,1,1,1,1,.85)); books('Q',10.38,Y0,10.75,90,1.,(.9,1,.95,1,1,.8)); books('Q',11.9,Y0,6.28,0,1.,(.95,1,1,.95,1,.9)); books('Q',16.22,Y0,7.75,-90,1.,(.8,1,1,1,.95,.7)); books('Q',12.45,Y0,8.1,180,1.,(.9,1,.95,1,.9,.6),2); books('T',10.45,Y0,5.52,180,.95,(.25,.45,0,0,0,.3)); books('Q',10.38,Y0,12.15,90,1.,(1,.9,1,.95,.9,.85)); books('Q',15.65,Y0,6.28,0,1.,(.95,1,.9,1,1,.8))
 for k,q in((2,((-.42,7,.125),(-.10,4,.125),(.20,9,.105),(.44,5,.09))),(3,((-.40,5,.11),(-.12,8,.13),(.22,3,.13),(.46,6,.085))),(4,((-.30,6,.13),(.05,4,.10),(.34,7,.12)))):   # piles of plates in the dining room
     for a,n,r in q:
         for j in range(n): lathe(V('T','enamel'),(10.45-a,SHELF[k]*.95+.0085*j,5.53),([(0,.002),(r*.6,.002),(r*.66,.006),(r,.020),(r*1.01,.023),(r*.97,.0245),(r*.64,.011),(0,.010)] if j==n-1 else [(r*.66,.006),(r,.020),(r*1.01,.023),(r*.9,.021)])[::-1],14 if j<n-1 else 20,.3)
@@ -356,46 +356,45 @@ for q in(7.58,8.16,8.74):
     m={}; g=lambda n:m.setdefault(n,Buf()); box(g('door'),(q,.14,.60),(q+.54,.81,.612),1.3,.003)
     for l,h in(((q,.14,.61),(q+.07,.81,.624)),((q+.47,.14,.61),(q+.54,.81,.624)),((q+.07,.14,.61),(q+.47,.22,.624)),((q+.07,.73,.61),(q+.47,.81,.624))): box(g('door'),l,h,1.3,.004)
     tube(g('brass'),[(q+.50,.56,.622),(q+.50,.56,.645),(q+.50,.66,.645),(q+.50,.66,.622)],.005,6); MV.append(dict(z='K',kind='turn',amt=-105,name='placard',piv=(q,.0,.60),rot=0,spot=(q+.27,.121,.36),room=(.46,.58 if q!=8.16 else .55),box=(q,.14,.60,q+.54,.81,.645),mats={n:b.get() for n,b in m.items()}))
+def shell(z):
+    "walls, floor and ceiling of a room: {material: Buf}, with their place in its light picture"
+    PAD=3; N=LMN.get(z,1024); L=[p for p in panels if p['z']==z]; lo,hi=20,300
+    def pack(d):
+        x=y=PAD;rowh=0;res=[]
+        for p in sorted(L,key=lambda p:-min(p['u'][1]-p['u'][0],p['v'][1]-p['v'][0])):
+            a,b=p['u'][1]-p['u'][0],p['v'][1]-p['v'][0]; rot=b>a; w,h=(b,a) if rot else (a,b); w=int(np.ceil(w*d));h=int(np.ceil(h*d))
+            if x+w+PAD>N: x=PAD;y+=rowh+PAD*2;rowh=0
+            if y+h+PAD>N or w+2*PAD>N: return None
+            res.append((p,x,y,w,h,rot)); x+=w+2*PAD; rowh=max(rowh,h)
+        return res
+    for _ in range(24):
+        m=(lo+hi)/2
+        if pack(m): lo=m
+        else: hi=m
+    print(z,'px/m',round(lo,1),len(L)); out={}
+    for p,x,y,w,h,rot in pack(lo):
+        us={*p['u']};vs={*p['v']}
+        for a0,a1,b0,b1 in p['holes']: us|={max(a0,p['u'][0]),min(a1,p['u'][1])};vs|={max(b0,p['v'][0]),min(b1,p['v'][1])}
+        def fine(s,st):
+            s=sorted(s);o=[s[0]]
+            for q in s[1:]: k=max(1,int(np.ceil((q-o[-1])/st)));o+=list(np.linspace(o[-1],q,k+1)[1:])
+            return np.array(o)
+        us=fine(us,9);vs=fine(vs,9); P=[];I=[];UV=[];LM=[]
+        for i in range(len(us)-1):
+            for j in range(len(vs)-1):
+                cu,cv=(us[i]+us[i+1])/2,(vs[j]+vs[j+1])/2
+                if any(a0<cu<a1 and b0<cv<b1 for a0,a1,b0,b1 in p['holes']): continue
+                k=len(P)
+                for a,b in((us[i],vs[j]),(us[i+1],vs[j]),(us[i+1],vs[j+1]),(us[i],vs[j+1])):
+                    P.append(p['o']+p['ua']*a+p['va']*b); s=MAT[p['m']][1]; UV.append((a/s,b/s)); fu=(a-p['u'][0])/(p['u'][1]-p['u'][0]);fv=(b-p['v'][0])/(p['v'][1]-p['v'][0]); fa,fb=(fv,fu) if rot else (fu,fv); LM.append(((x+.5+fa*(w-1))/N,(y+.5+fb*(h-1))/N))
+                I+=[(k,k+1,k+2),(k,k+2,k+3)]
+        if not P: continue
+        P=np.array(P);I=np.array(I);g_=np.cross(P[1]-P[0],P[2]-P[0]); I=I if g_@p['n']>0 else I[:,::-1]; out.setdefault(p['m'],Buf()).add(P,np.tile(p['n'],(len(P),1)),UV,I,LM)
+    return out
 if __name__=='__main__':
-    # chart packing of the panels, per zone
-    atlas={}; PAD=3
-    for z in RECT:
-        N=LMN.get(z,1024); L=[p for p in panels if p['z']==z]; lo,hi=20,300
-        def pack(d):
-            x=y=PAD;rowh=0;res=[]
-            for p in sorted(L,key=lambda p:-min(p['u'][1]-p['u'][0],p['v'][1]-p['v'][0])):
-                a,b=p['u'][1]-p['u'][0],p['v'][1]-p['v'][0]; rot=b>a; w,h=(b,a) if rot else (a,b); w=int(np.ceil(w*d));h=int(np.ceil(h*d))
-                if x+w+PAD>N: x=PAD;y+=rowh+PAD*2;rowh=0
-                if y+h+PAD>N or w+2*PAD>N: return None
-                res.append((p,x,y,w,h,rot)); x+=w+2*PAD; rowh=max(rowh,h)
-            return res
-        for _ in range(24):
-            m=(lo+hi)/2
-            if pack(m): lo=m
-            else: hi=m
-        atlas[z]=pack(lo); print(z,'px/m',round(lo,1),len(L))
     pan={}; caster=Buf()
-    for z,R_ in atlas.items():
-        N=LMN.get(z,1024)
-        for p,x,y,w,h,rot in R_:
-            us={*p['u']};vs={*p['v']}
-            for a0,a1,b0,b1 in p['holes']: us|={max(a0,p['u'][0]),min(a1,p['u'][1])};vs|={max(b0,p['v'][0]),min(b1,p['v'][1])}
-            def fine(s,st):
-                s=sorted(s);o=[s[0]]
-                for q in s[1:]: k=max(1,int(np.ceil((q-o[-1])/st)));o+=list(np.linspace(o[-1],q,k+1)[1:])
-                return np.array(o)
-            us=fine(us,9);vs=fine(vs,9); P=[];I=[];UV=[];LM=[]
-            for i in range(len(us)-1):
-                for j in range(len(vs)-1):
-                    cu,cv=(us[i]+us[i+1])/2,(vs[j]+vs[j+1])/2
-                    if any(a0<cu<a1 and b0<cv<b1 for a0,a1,b0,b1 in p['holes']): continue
-                    k=len(P)
-                    for a,b in((us[i],vs[j]),(us[i+1],vs[j]),(us[i+1],vs[j+1]),(us[i],vs[j+1])):
-                        P.append(p['o']+p['ua']*a+p['va']*b); s=MAT[p['m']][1]; UV.append((a/s,b/s)); fu=(a-p['u'][0])/(p['u'][1]-p['u'][0]);fv=(b-p['v'][0])/(p['v'][1]-p['v'][0]); fa,fb=(fv,fu) if rot else (fu,fv); LM.append(((x+.5+fa*(w-1))/N,(y+.5+fb*(h-1))/N))
-                    I+=[(k,k+1,k+2),(k,k+2,k+3)]
-            if not P: continue
-            P=np.array(P);I=np.array(I);g_=np.cross(P[1]-P[0],P[2]-P[0]); I=I if g_@p['n']>0 else I[:,::-1]; n=np.tile(p['n'],(len(P),1))
-            pan.setdefault((z,p['m']),Buf()).add(P,n,UV,I,LM); caster.add(P,n,UV,I)
+    for z in RECT:
+        for m,b in shell(z).items(): pan[z,m]=b; p,n,u,l,i=b.get(); caster.add(p,n,u,i)
     strips=[b for (z,m),b in bufs.items() if m in('wains','plA','wpH')]
     for b in strips:
         q=b.get(); caster.add(q[0],q[1],q[2],q[4])

@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 2 janvier 2027, après les 7 corrections demandées avec des photos (voiture, fentes, lumière, portes). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 2 janvier 2027, après deux séries de corrections demandées avec des photos (la dernière : bibliothèque, tableaux, vases, mur, menu, son sur la télé). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -50,9 +50,20 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 
 ## 5. Dernières livraisons
 
-Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense de la voiture, de la lumière et des portes faciles à ouvrir.
+Aucune tâche acceptée en attente. Demander à l'utilisateur **si le son sort bien sur la télé maintenant**, et ce qu'il pense de la grande bibliothèque et des tableaux.
 
-**Les 7 corrections du 2 janvier**
+**La deuxième série de corrections du 2 janvier**
+- **Bibliothèque agrandie** : 6,6 m sur 7,5 m (`XQ`, `ZQ` dans `layout.py`), elle dépasse du reste de la maison à l'est et au sud. Deux bibliothèques et une statue en plus, de la place devant les tiroirs. Étape `bibliotheque` de `patch.py`.
+- **Mur de l'escalier de la cave** : 22 cm au lieu de 7 (`SW` = face côté garage). Étape `mur_cave`, et les murs solides de `world.js`.
+- **Ombre des serviettes** effacée (étape `ombre_serviettes`).
+- **Recalculer la lumière d'une pièce** sans `work/` : `tools/relight.py` (Blender en Python, `pip install bpy scipy`), 3 à 9 minutes par pièce, mêmes valeurs que l'ancien calcul (vérifié). Le résultat est gardé dans `work/light_*.pkl`.
+- **16 tableaux** faits par nous (`tools/tableaux.py`, étape `tableaux`, image `tex/tableaux.webp`) : une seule Mamie gentille (salon, sur la cheminée), une seule méchante (couloir en haut), 14 autres scènes. Le même couloir est peint trois fois et la silhouette se rapproche (deux sur le palier, le dernier dans le couloir). Les cadres sont 1,35 fois plus grands, sauf celui de la cheminée.
+- **Objets posés à des endroits logiques** (`PLACE`, `BULKY`, `FIT` dans `main.js`) : jerrican par terre ou sur une étagère solide, jamais sur une table ; vases sur des meubles, jamais dans un placard.
+- **Lancer** : la main recule (`WIND`), l'objet part (`release`), vole en tournant (`flying`), et ne casse qu'en touchant quelque chose (`shatter`, `crumble` : les morceaux sont ceux du vase lui-même). `tests/throw.mjs`.
+- **Menu** : plus de tremblement de Mamie ni de sa lumière (`still` dans `picture()` et `granny.js`). `tests/menu.mjs` le mesure.
+- **Son sur la télé** : les trois traitements du micro (écho, bruit, volume) mettaient le téléphone en mode appel, et le son n'allait plus à la télé. Ils sont coupés. Pour que Mamie n'entende pas le jeu lui-même, la classe `Ears` (`audio.js`) apprend combien le son du jeu revient dans le micro, et avec quel retard, et l'enlève. `tests/ears.py` l'essaie avec de vrais sons du jeu. Limites : une voix douce passe moins bien quand le jeu est fort. **Pas encore essayé sur un vrai téléphone.**
+
+**Les 7 premières corrections du 2 janvier**
 - **La voiture** n'a plus de drap. Elle est dessinée par `tools/car.py` et faite d'objets mobiles : `voiture`, `portiere`, `trappe`, `bouchon`, `capot` (posé contre le mur, pour voir la place vide de la batterie). Dans `main.js` : `CAR`, `buildCar()`, `carLook()`. L'objet en main fait briller l'endroit où il va, et le message dit « au garage ». Portière avant = clé, portière arrière = se cacher. Son ombre ne sort pas du garage (`only`), sinon elle coûte cher partout.
 - **Caché dans la voiture**, l'œil est à la place du conducteur, on tourne la tête tout autour.
 - **Fentes** : les deux bouts du mur le long de l'escalier de la cave. `tools/check_gaps.py` cherche toutes les fentes dans la maison finie en 10 secondes (il en reste 0). À relancer si l'utilisateur en voit encore une.
@@ -83,9 +94,9 @@ Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense de 
 
 **La musique de fond légère** (`m_fond.mp3`, 56 s en boucle sans coupure, faite par `tools/fond.py` avec numpy seul) : elle joue pendant toute la partie, sauf en poursuite et à la capture. Volume dans `score()` de `main.js` : 0,32 seule, moitié moins sous `amb1` à `amb3`, encore moins quand Mamie est proche. Les silences entre ces trois musiques sont passés de 6-18 s à 20-40 s pour lui laisser la place. Aucun son ne doit y ressembler à un pas ou à une respiration. Elle suit le réglage de la musique.
 
-### À reprendre plus tard : jouer sur la télé
+### Jouer sur la télé
 
-L'utilisateur envoie l'écran sur sa télé (barre de son branchée dessus) : l'image arrive, **mais le son disparaît**. Il a dit « on verra ça plus tard ». Piste pas encore vérifiée : le micro est ouvert avec `echoCancellation: true` (`audio.js`), ce qui met sans doute le téléphone en mode appel, et ce son n'est pas envoyé à la télé. Premier test à lui demander : couper « Mamie écoute le micro » et réessayer. Si c'est ça : un réglage « Mode télé » avec les trois traitements du micro coupés, en vérifiant que Mamie n'entend pas la barre de son.
+L'utilisateur envoie l'écran sur sa télé (barre de son branchée dessus) : l'image arrivait, mais le son disparaissait. Il a confirmé que c'était bien le micro. Corrigé le 2 janvier (voir ci-dessus), à confirmer par lui. Si le son manque encore : couper « Mamie écoute le micro » le temps de trouver.
 
 ### Idées gardées pour plus tard
 
@@ -119,6 +130,9 @@ Servir le jeu : `python3 -m http.server 8123 --bind 127.0.0.1 -d game`. Playwrig
 |---|---|
 | `node tests/touch.mjs` | portes, tiroirs et voiture répondent sur toute leur surface |
 | `python3 tools/check_gaps.py` | aucune fente entre les murs |
+| `node tests/throw.mjs` | objets bien posés, lancer et casse des vases (`film` : photos) |
+| `python3 tests/ears.py` | Mamie entend la voix, pas le son du jeu |
+| `node tests/menu.mjs` | le menu ne tremble pas |
 | `node tests/stare.mjs` | elle fixe l'armoire sans tricher |
 | `node tests/power.mjs` | coupure de courant, pièges à désarmer |
 | `node tests/hides.mjs h2 h5` | on voit Mamie depuis les cachettes |
@@ -135,7 +149,7 @@ Dans la page, `window.__g` donne accès à tout : `S` (partie), `mind` (Mamie), 
 ## 8. À savoir
 
 - **Le dossier `work/` n'est pas dans le dépôt** (plusieurs Go). Changer les règles, Mamie, les écrans, les sons ou les cachettes ne le demande pas. Changer beaucoup les murs, les meubles ou la lumière demande de tout reconstruire : environ deux heures de calcul, étapes dans `README.md`.
-- **Petites retouches de la maison sans `work/`** : `tools/patch.py` modifie directement la maison finie (`tools/wd.py` lit et écrit `world.json` et `world.bin`). Ajouter une étape `@step`, elle n'est faite qu'une fois (`again <nom>` pour recommencer). Il faut `numpy`, et `embreex` pour `check_gaps.py` (`pip install`). Après une reconstruction complète, le relancer en dernier.
+- **Petites retouches de la maison sans `work/`** : `tools/patch.py` modifie directement la maison finie (`tools/wd.py` lit et écrit `world.json` et `world.bin`). Ajouter une étape `@step`, elle n'est faite qu'une fois (`again <nom>` pour recommencer). Il faut `numpy`, `embreex` pour `check_gaps.py`, `bpy` et `scipy` pour les étapes qui recalculent la lumière (`pip install`). Après une reconstruction complète, le relancer en dernier.
 - Les cachettes sont écrites à deux endroits : `HIDES` dans `tools/layout.py` et `plan.hides` dans `game/data/world.json`. Garder les deux pareils.
 - Angle de vue : 0 = nord (−z), direction = (−sin, −cos). Pour Mamie, direction = (+sin, +cos).
 - La lumière et les ombres sont calculées d'avance. Ne pas ajouter de lumière qui bouge sans vérifier avec `tests/stable.mjs` et `tests/speed.mjs`.

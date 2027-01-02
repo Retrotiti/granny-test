@@ -12,8 +12,8 @@ export class World {
       for (const o of inr) { put(p, o[0], y0, y1); put(o[0], o[1], o[2], y1); p = o[1]; } put(p, a1, y0, y1); };
     for (const z in R) { const [x0, x1, z0, z1, y0, y1] = R[z]; const Y1 = y0 === 3 ? 5.6 : y0 + 2.95; wall('x', x0, z0, z1, y0, Y1); wall('x', x1, z0, z1, y0, Y1); wall('z', z0, x0, x1, y0, Y1); wall('z', z1, x0, x1, y0, Y1); }
     // stairs: closed side in the hall, cellar stair walls, landing railing
-    const S = plan.SX; for (let i = 0; i < 9; i++) { const a = 6.6 - 4.2 * i / 9, b = 6.6 - 4.2 * (i + 1) / 9; const h = (6.6 - b) / 4.2 * 3; add(S - .04, S + .02, 0, Math.min(h + .95, 2.95), b, a, { rail: 1 }); add(S - .05, S + .02, -2.9, 0, b, a, { wall: 1 }); }
-    add(0, S - .05, -2.9, -.35, 2.3, 2.37, { wall: 1 }); add(S, S + .08, 3, 3.98, 2.4, 5.55, { rail: 1 }); add(0, S + .08, 3, 3.98, 5.5, 5.58, { rail: 1 }); add(1.05, S + .02, 0, 2.95, 2.33, 2.47, { wall: 1 }); add(0, .07, 0, 2.06, 2.33, 2.47, { wall: 1 }); add(0, S, 2.06, 2.95, 2.33, 2.47, { wall: 1 });
+    const S = plan.SX, SW = plan.SW; for (let i = 0; i < 9; i++) { const a = 6.6 - 4.2 * i / 9, b = 6.6 - 4.2 * (i + 1) / 9; const h = (6.6 - b) / 4.2 * 3; add(S - .04, S + .02, 0, Math.min(h + .95, 2.95), b, a, { rail: 1 }); add(S - .05, SW, -2.9, 0, b, a, { wall: 1 }); }
+    add(0, SW, -2.9, -.35, 2.3, 2.4, { wall: 1 }); add(S, S + .08, 3, 3.98, 2.4, 5.55, { rail: 1 }); add(0, S + .08, 3, 3.98, 5.5, 5.58, { rail: 1 }); add(1.05, S + .02, 0, 2.95, 2.33, 2.47, { wall: 1 }); add(0, .07, 0, 2.06, 2.33, 2.47, { wall: 1 }); add(0, S, 2.06, 2.95, 2.33, 2.47, { wall: 1 });
     for (const e of plan.extra) add(e[1], e[2], e[3], e[4], e[5], e[6], e[7].includes('w') ? { wall: 1 } : { low: e[4] - e[3] < 1.15, prop: 'built', under: e[7].includes('u') });
     // furniture
     for (const c of plan.cols) { const n = c[7]; add(c[1] + .03, c[4] - .03, c[2], c[5], c[3] + .03, c[6] - .03, { prop: n, low: c[5] - c[2] < 1.15, under: n === 'dining_table' || n.includes('bed') || n === 'GothicBed_01' }); }

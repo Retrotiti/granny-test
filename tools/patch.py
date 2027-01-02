@@ -1,7 +1,8 @@
 """Changes made to the finished house without calculating it all again (the work/ folder is not needed). Each one is done once; its name is kept in world.json.
 After a complete rebuild (export.py), run it again: it is the last step.
+The steps that calculate light again need: pip install bpy scipy (about 5 minutes each; what is calculated is kept in work/).
 usage: python3 tools/patch.py [again <name>]"""
-import sys,numpy as np
+import sys,os,pickle,numpy as np
 from wd import House
 from geo import Buf
 import car as CAR
@@ -39,4 +40,100 @@ def voiture():   # the car without its cover
         W['dyn'][n]=[]
         for m,b in ms.items(): p,nn,u,l,i=b.get(); W['dyn'][n].append(H.put(dict(m='@'+m),p,nn,u,i))
     c[7]='voiture'; import layout as L; h=next(h for h in L.HIDES if h[0]=='h7'); k=next(j for j,q in enumerate(P['hides']) if q[0]=='h7'); P['hides'][k]=['h7',6,*[list(x) if isinstance(x,tuple) else x for x in h[2:]]]; P['live']['car']=L.LIVE['car']
+def kept(name,f):
+    "long calculations are kept in work/"
+    from paths import WORK
+    n=WORK+f'light_{name}.pkl'
+    if not os.path.exists(n): r=f(); pickle.dump(r,open(n,'wb'))
+    return pickle.load(open(n,'rb'))
+@step
+def mur_cave():   # the wall along the cellar stairs was 7 cm thick: 22 cm now, on the garage side
+    import relight as RL; from layout import SW; P['SW']=SW; c=W['cast']['6']
+    for d in find(6,'@plA')+[c]:
+        p=H.pos(d).copy(); s=(abs(p[:,0]-SX)<2e-3)&(p[:,1]<YBC+.01)&(p[:,2]>2.32)&(p[:,2]<6.61)
+        if d is not c: n=H.nor(d); s&=(n[:,0]>.9)|((abs(n[:,2])>.9)&((abs(p[:,2]-2.33)<2e-3)|(abs(p[:,2]-6.6)<2e-3))); u=H.uv(d).copy(); u[s&(abs(n[:,2])>.9),0]+=(SW-SX)/2.6; assert s.sum()>50
+        p[s,0]=SW; H.put(d,p,u=None if d is c else u)
+    pan,parts,mvs=RL.room(H,'A'); box=(1.0,2.3,YB-.1,YBC+.05,2.1,7.0); near=[k for k,a in enumerate(parts) if not a.get('fix') and ((a['p'][:,0]>box[0]-.3)&(a['p'][:,0]<box[1]+.3)&(a['p'][:,2]>box[4]-.3)&(a['p'][:,2]<box[5]+.3)).any()]
+    M,V=kept('mur',lambda:RL.raw('A',pan,parts,mvs,.5,near)); RL.mend(H,'A',M,V,pan,parts,box)
+@step
+def ombre_serviettes():   # the towels were moved, their shadow on the wall was not
+    import relight as RL; pan,parts,mvs=RL.room(H,'W'); near=[k for k,a in enumerate(parts) if a['d']['m'] in('@brass','@linen')]
+    M,V=kept('serviettes',lambda:RL.raw('W',pan,parts,mvs,.6,near)); RL.mend(H,'W',M,V,pan,parts,(10.,10.5,3.3,4.65,1.2,3.3))
+@step
+def bibliotheque():   # a larger library: 6.6 m by 7.5 m instead of 5 m by 6.1 m, with room to walk around the chairs and in front of the drawers
+    import layout as L,house as HS,relight as RL; from geo import R; z=8; x1,z1=L.XQ,L.ZQ; old=P['rect']['8']; P['rect']['8']=list(L.RECT['Q'])
+    NEW={'wooden_bookshelf_worn','gothic_statue'}; at=lambda n:[a for a in L.P if a[1]=='Q' and a[0]==n]
+    MOVES=[(('round_wooden_table_01','industrial_pipe_lamp','vintage_microscope'),(.6,.5)),(('GreenChair_01',),(.5,.3)),(('ArmChair_01',),(.5,.7)),(('vintage_wooden_drawer_01',),(1.6,.5)),(('horse_head',),(1.6,.5))]; mv=lambda m:next((d for n,d in MOVES if m.split('|')[0] in n),None)
+    stat=[d for d in W['stat'] if d['z']==z]; shell=[d for d in stat if d['m'] in('@trim','@velvet','@brass','@plank','@rug','@book')]; W['stat']=[d for d in W['stat'] if not any(d is s for s in shell)]
+    for d in stat:
+        q=mv(d['m'])
+        if q: p=H.pos(d).copy(); p[:,0]+=q[0]; p[:,2]+=q[1]; H.put(d,p)
+    east=lambda p:(p[:,0]>14.2)&(p[:,2]<8.6)&(p[:,2]>6.9)
+    def both(p,box,to): s=(p[:,0]>box[0])&(p[:,0]<box[1])&(p[:,2]>box[2])&(p[:,2]<box[3]); return s,p+np.array([to[0],0,to[1]])
+    COPY=[((10.,10.75,8.6,10.05),(0,2.8)),((11.1,12.7,5.9,6.65),(3.75,0))]   # two more bookcases
+    def more(d,light=True):
+        p,i=H.pos(d).copy(),H.idx(d); s=east(p); p[s,0]+=1.6; A=[[p],[H.nor(d)],[H.uv(d)],[H.light(d)],[i]] if light else [[p],[i]]; c=len(p)
+        for box,to in COPY:
+            s,q=both(H.pos(d),box,to); t=s[i].all(1); us,inv=np.unique(i[t],return_inverse=True); new=[q[us]]+([H.nor(d)[us],H.uv(d)[us],H.light(d)[us]] if light else [])+[inv.reshape(-1,3)+c]; [a.append(b) for a,b in zip(A,new)]; c+=len(us)
+        A=[np.concatenate(a) for a in A]; H.put(d,A[0],*(A[1:3] if light else ()),**(dict(i=A[4],l=A[3]) if light else dict(i=A[1])))
+    more(next(d for d in stat if d['m'].startswith('wooden_bookshelf')))
+    g=next(a for a in L.P if a[0]=='gothic_statue' and a[1]=='L'); q=at('gothic_statue')[0]; turn=R('y',q[5]-g[5]); o,to_=np.array(g[2:5],float),np.array(q[2:5],float)
+    for d in [d for d in W['stat'] if d['z']==1 and d['m'].startswith('gothic_statue')]: W['stat'].append(H.put(dict(z=z,m=d['m'],t=d['t']),(H.pos(d)-o)@turn.T+to_,H.nor(d)@turn.T,H.uv(d),H.idx(d),H.light(d)))
+    wire=next(d for d in W['dyn']['bulb'] if d['m']=='@trim'); b_=next(b for b in L.BULBS if b[0]=='Q')   # wire of the lamp
+    d=next(d for d in stat if d['m']=='@metal'); p=H.pos(d).copy(); p[:,0]+=.8; p[:,2]+=.4; H.put(d,p)   # bulb
+    for d in [d for d in stat if W['mats'][d['m']].get('k')=='bulb']: p=H.pos(d).copy(); p[:,0]+=.8; p[:,2]+=.4; H.put(d,p)
+    # the shell
+    W['pan']=[d for d in W['pan'] if d['z']!=z]; C=[[],[],0]
+    def cast(p,i): C[0].append(p); C[1].append(np.asarray(i)+C[2]); C[2]+=len(p)
+    for m,b in HS.shell('Q').items(): p,n,u,l,i=b.get(); W['pan'].append(H.put(dict(z=z,m='@'+m,t=(1,1,1)),p,n,u,i,lm=l)); cast(p,i)
+    for (zz,m),b in HS.bufs.items():
+        if zz!='Q': continue
+        p,n,u,l,i=b.get()
+        if m=='trim': i=np.r_[i,H.idx(wire)+len(p)]; p,n,u=np.r_[p,H.pos(wire)+b_[1:4]],np.r_[n,H.nor(wire)],np.r_[u,H.uv(wire)]
+        W['stat'].append(H.put(dict(z=z,m='@'+m,t=(1,1,1)),p,n,u,i,np.zeros((len(p),8),'u1')))
+        if m in('plank','velvet'): cast(p,i)
+    # simple shapes for the shadows: the furniture keeps its own
+    d=W['cast']['8']; p,i=H.pos(d),H.idx(d); par=np.arange(len(p)); _,same=np.unique(np.round(p,4),axis=0,return_inverse=True)
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; same=same.ravel(); e=np.r_[i[:,:2],i[:,1:]]; lab=connected_components(coo_matrix((np.ones(len(e)),(same[e[:,0]],same[e[:,1]])),shape=(len(p),)*2))[1][same]
+    BOX=[(c,mv(c[7]+'|')) for c in P['cols'] if c[0]==z]+[([z,14.3,.84,11.2,14.8,1.3,11.6,''],(1.6,.5)),([z,12.5,.74,10.0,13.3,1.2,10.8,''],(.6,.5))]; kp=np.zeros(len(p),bool); q=p.copy(); n0=0
+    for k in np.unique(lab):
+        s=lab==k; a,b=p[s].min(0),p[s].max(0); c=next(((c,t) for c,t in BOX if (a>np.array(c[1:4])-.05).all() and (b<np.array(c[4:7])+.05).all()),None)
+        if c: kp|=s; n0+=1; q[s]+=np.array([c[1][0],0,c[1][1]]) if c[1] else 0
+    t=kp[i].all(1); us,inv=np.unique(i[t],return_inverse=True); f=H.put(dict(d),q[us],i=inv.reshape(-1,3)); more(f,False); print('shadow shapes kept:',n0,'pieces',int(t.sum()),'triangles of',len(i)); cast(H.pos(f),H.idx(f)); s=next(a for a in W['cast'].items() if a[0]=='1')[1]; sp,si=H.pos(s),H.idx(s); g_=[c for c in P['cols'] if c[0]==1 and c[7]=='gothic_statue'][0]; k=((sp>np.array(g_[1:4])-.03)&(sp<np.array(g_[4:7])+.03)).all(1); tt=k[si].all(1); us,inv=np.unique(si[tt],return_inverse=True); cast((sp[us]-o)@turn.T+to_,inv.reshape(-1,3)) if len(us) else None
+    H.put(d,np.concatenate(C[0]),i=np.concatenate(C[1]))
+    # the plan
+    for c in [c for c in P['cols'] if c[0]==z]:
+        if c[7]=='wooden_bookshelf_worn':
+            if c[1]>14: c[1]+=1.6; c[4]+=1.6
+            for box,to in COPY:
+                if box[0]<(c[1]+c[4])/2<box[1] and box[2]<(c[3]+c[6])/2<box[3]: P['cols'].append([z,c[1]+to[0],c[2],c[3]+to[1],c[4]+to[0],c[5],c[6]+to[1],c[7]])
+        else: a,b=mv(c[7]+'|'); c[1]+=a; c[4]+=a; c[3]+=b; c[6]+=b
+    b=np.concatenate([H.pos(d) for d in W['stat'] if d['z']==z and d['m'].startswith('gothic_statue')]); P['cols'].append([z,*b.min(0).round(3).tolist(),*b.max(0).round(3).tolist(),'gothic_statue'])
+    for m in P['mv']:
+        if m['z']==z:
+            for k in('piv','spot','front'): m[k][0]=round(m[k][0]+1.6,4); m[k][2]=round(m[k][2]+.5,4)
+    P['windows']=[[L.Z[w[0]],*w[1:],L.side(w[0],w[1],w[2])] for w in L.WINDOWS]; P['lamps']['8']=L.LAMPS['Q']; P['sec']['8']=L.SEC['Q']; P['spots']=[[s[0],L.Z[s[1]],*s[2:]] for s in L.SPOTS]; P['patrol']=[[L.Z[p[0]],*p[1:]] for p in L.PATROL]
+    pan,parts,mvs=RL.room(H,'Q'); M,V=kept('bibliotheque',lambda:RL.raw('Q',pan,parts,mvs,1.)); six,W['avg'][z]=RL.maps(M); RL.images(H,'Q',six)
+    for k,l in RL.points(V,parts).items(): H.put(parts[k]['d'],l=l)
+@step
+def tableaux():   # one kind grandmother, one bad one, and 14 other frightening paintings (tableaux.py)
+    import tableaux as TB; C=TB.cells(); sh='tex/tableaux.webp'; assert os.path.exists(H.O+sh),'run tableaux.py first'
+    if sh not in W['sheets']: W['sheets'].append(sh)
+    top=max(t[0] for m in W['mats'].values() for t in(m.get('d'),m.get('n'),m.get('r')) if t); W['mats']['tableaux']=dict(d=[top+1,W['sheets'].index(sh),0,0,2048],n=None,r=None,tint=[1,1,1],rf=1,metal=None)
+    PLACE={(0,'03'):['poupee'],(0,'01'):['lit'],(1,'03'):['couloir1','couloir2'],(1,'02'):['cornu'],(2,'01'):['foret'],(3,'02'):['enfant'],(3,'01'):['maison'],(3,'03'):['serrure'],(4,'02'):['gentille'],(4,'03'):['puits'],(7,'02'):['promenade'],(9,'03'):['couloir3','fauteuil'],(9,'02'):['mechante'],(9,'01'):['repas']}
+    # larger frames (not the one over the fireplace): the pictures were too small to be seen well
+    F=[d for d in W['stat'] if 'picture_frame' in d['m']]; mid={}
+    for d in F:
+        if not d['m'].endswith(('_canvas','_artwork')): continue
+        p=H.pos(d); n=2 if np.ptp(p,axis=0).max()>.9 else 1; mid[d['z'],d['m'].split('|')[0]]=[(q.min(0)+q.max(0))/2 for q in np.split(p,n)]
+    for d in F:
+        if d['z']==4 and '_02' in d['m']: continue
+        p=H.pos(d); M=np.array(mid[d['z'],d['m'].split('|')[0]]); w=np.linalg.norm(p[:,None]-M[None],axis=2).argmin(1); c=M[w]; flat=int(np.argmin(np.ptp(p[w==0],axis=0))); k=np.full(3,1.35); k[flat]=1; H.put(d,c+(p-c)*k)
+    for d in W['stat']:
+        k=d['m'].split('|')
+        if not(k[-1].endswith('_canvas') or k[-1].endswith('_artwork')): continue
+        p,u,i=H.pos(d),H.uv(d).copy(),H.idx(d); names=PLACE[d['z'],k[0][-2:]]; lim=dict(zip(('03','01','02'),((.15,.85,.01,.99),(.03,.97,.13,.82),(.15,.85,.05,.95))))[k[0][-2:]]; n=len(names); g=len(p)//n   # one frame after the other
+        for q,nm in enumerate(names):
+            s=slice(q*g,(q+1)*g); assert np.ptp(p[s],axis=0).max()<1.1,(d['z'],k,np.ptp(p[s],axis=0)); x,y=C[nm]; v=u[s]; v=np.c_[(v[:,0]-lim[0])/(lim[1]-lim[0]),(v[:,1]-lim[2])/(lim[3]-lim[2])].clip(0,1)*.985+.0075; u[s]=(v+[x,y])/4
+        H.put(d,u=u); d['m']='tableaux'
 H.save()

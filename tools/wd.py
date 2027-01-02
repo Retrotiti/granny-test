@@ -5,6 +5,7 @@ import json,gzip,os,glob,numpy as np
 O=ROOT+'game/data/'
 def q16(a): lo=a.min(0);hi=a.max(0);r=np.maximum(hi-lo,1e-6); return np.round((a-lo)/r*65535).astype('<u2'),[round(float(x),5) for x in lo],[round(float(x),6) for x in r]
 class House:
+    O=O
     def __init__(s):
         s.W=json.load(open(O+'world.json')); raw=open(O+'world.bin','rb').read(); s.b=gzip.decompress(raw) if raw[:2]==b'\x1f\x8b' else raw; s.old=len(raw)
     def lists(s): yield from (s.W['stat'],s.W['pan'],list(s.W['cast'].values()),*s.W['dyn'].values())
