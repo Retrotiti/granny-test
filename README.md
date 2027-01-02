@@ -80,6 +80,7 @@ node tests/stuck.mjs           # Mamie ne reste jamais bloquée, et visite toute
 node tests/stare.mjs           # elle fixe la fente d'une armoire, exactement pareil avec ou sans joueur dedans
 node tests/starepic.mjs h2 h5  # photos de ce regard et des boutons
 node tests/power.mjs           # coupure de courant par l'orage, pièges à désarmer, avec photos
+node tests/tall.mjs 1 1.28     # taille de Mamie à côté du joueur, avec photos
 ```
 
 ## Crédits

@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 1er janvier 2027, après la livraison de la coupure de courant et des pièges à désarmer. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 1er janvier 2027, après avoir agrandi Mamie. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -67,6 +67,12 @@ Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du 
 **Désarmer un piège** (`disarm()`, `DISARM` = 2,8 s) : accroupi, sans bouger, l'anneau se remplit autour de la main. Un pas ou se relever annule. Petit bruit à la fin (4 m). Les pièges n'existent qu'à partir du niveau normal.
 
 `tests/power.mjs` vérifie les deux et fait les photos (`work/pw-*.png`).
+
+**La taille de Mamie** : elle faisait 1,39 m, plus petite que le joueur (yeux à 1,52 m). `TALL` = 1,28 dans `ai.js` l'agrandit : environ 1,78 m calme, 1,90 m en poursuite (elle reste voûtée, les portes font 2,06 m). Ses pas, sa lanterne, sa canne et l'image de la capture suivent. **Ce qu'elle voit et entend n'a pas changé.** Devant l'armoire, elle se baisse pour regarder par la fente. `tests/tall.mjs 1 1.28` compare deux tailles.
+
+### À reprendre plus tard : jouer sur la télé
+
+L'utilisateur envoie l'écran sur sa télé (barre de son branchée dessus) : l'image arrive, **mais le son disparaît**. Il a dit « on verra ça plus tard ». Piste pas encore vérifiée : le micro est ouvert avec `echoCancellation: true` (`audio.js`), ce qui met sans doute le téléphone en mode appel, et ce son n'est pas envoyé à la télé. Premier test à lui demander : couper « Mamie écoute le micro » et réessayer. Si c'est ça : un réglage « Mode télé » avec les trois traitements du micro coupés, en vérifiant que Mamie n'entend pas la barre de son.
 
 ### Idées gardées pour plus tard
 

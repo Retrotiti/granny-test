@@ -1,4 +1,6 @@
 // The grandmother's mind. She only knows what she sees, hears and remembers.
+// how much bigger than the original model she is drawn: her steps follow, what she sees and hears does not change
+export const TALL = 1.28;
 export const LEVELS = {
   entrainement: { name: 'Entraînement', none: true, v: 0, see: 0, hear: 0, stun: 0, checks: 0, traps: 0 },
   facile: { name: 'Facile', v: 1.5, see: .7, hear: .72, stun: 60, checks: 2, traps: 0 }, normal: { name: 'Normal', v: 1.8, see: 1, hear: 1, stun: 40, checks: 3, traps: 1 },
@@ -21,7 +23,7 @@ export class Mind {
   setMood(m) { if (this.mood === m) return; const o = this.mood; this.mood = m; this.stareT = 0; this.emit('mood', m, o); }
   // she sometimes stops in front of a wardrobe and stares at the slit. Chosen by distance and chance only: she must never know whether somebody is inside
   wardrobe(at, far, not = []) { let b = null, bd = far; for (const h of this.w.P.hides) { if (h[5].k !== 'porte' || not.includes(h) || Math.abs(h[3][1] - at.y) > 1) continue; const d = Math.hypot(h[3][0] - at.x, h[3][2] - at.z); if (d < bd) { bd = d; b = h; } } return b; }
-  before(h) { const q = { x: h[3][0] + (h[3][0] - h[4][0]) * .8, y: h[3][1], z: h[3][2] + (h[3][2] - h[4][2]) * .8 }; this.w.collide(q, .25, 1.6, { noDoors: true }); return q; }
+  before(h) { const dx = h[3][0] - h[4][0], dz = h[3][2] - h[4][2], k = .88 / Math.hypot(dx, dz), q = { x: h[4][0] + dx * k, y: h[3][1], z: h[4][2] + dz * k }; /* her face a hand away from the slit, not through it */ this.w.collide(q, .25, 1.6, { noDoors: true }); return q; }
   stare(dt) { const h = this.task.h, t = wrap(Math.atan2(h[4][0] - this.p.x, h[4][2] - this.p.z) - this.yaw); this.yaw += Math.max(-2.6 * dt, Math.min(2.6 * dt, t)); this.look *= Math.exp(-dt * 4); const o = this.stareT; this.stareT -= dt; if (this.scratchT && o > this.scratchT && this.stareT <= this.scratchT) this.emit('scratch', h[0]);
     if (this.stareT <= 0) { this.stareT = 0; this.task = null; this.wait = .3; this.leave = true; this.stareGap = 70 + this.rnd() * 80; } }
   // a sound happened: loud = how many metres it carries
@@ -100,7 +102,7 @@ export class Mind {
         let blocked = false; for (const q of this.w.doors) if (q.open < .62 && Math.abs(q.y - this.p.y) < .9) { const ux = dx / d, uz = dz / d, c = q.ax === 'x' ? q.c - this.p.x : q.c - this.p.z, lat = q.ax === 'x' ? Math.abs(q.a - this.p.z - uz * (ux ? c / ux : 0)) : Math.abs(q.a - this.p.x - ux * (uz ? c / uz : 0)); const along = q.ax === 'x' ? c * ux : c * uz; if (Math.abs(c) < .75 && along > 0 && lat < .6) { blocked = true; if (q.target < .9) { q.target = 1; q.fast = M === 'chasse'; q.by = 'mamie'; this.know.doors[q.i] = true; this.emit('door', q, M === 'chasse'); } } }
         const a = Math.atan2(dx, dz), da = wrap(a - this.yaw); this.yaw += Math.max(-1, Math.min(1, da * (M === 'chasse' ? 9 : 5) * dt / Math.max(.02, Math.abs(da)) )) * Math.abs(da) ; const sp = { calme: .86, mefiante: 1.05, fouille: 1.25, chasse: this.L.v * (1 + .025 * (this.day - 1)) }[M]; const st = Math.abs(t.y - this.p.y) > .05 ? .82 : 1; want = blocked ? 0 : sp * st * Math.max(.15, Math.cos(Math.min(1.5, Math.abs(da)))); const s = Math.min(d, this.v * dt); this.p.x += dx / d * s; this.p.z += dz / d * s; } }
     this.v += (want - this.v) * Math.min(1, dt * (want > this.v ? 4 : 9)); const fy = this.w.floor(this.p.x, this.p.z, this.p.y + .05); this.p.y += (fy - this.p.y) * Math.min(1, dt * 14);
-    const stride = .30 + this.v * .17; this.phase += this.v * dt / stride; const f = Math.floor(this.phase); if (f !== this.foot) { this.foot = f; this.emit('step', f & 1, this.v); if (this.v > .1 && (M !== 'chasse' ? f & 1 : f % 2 === 0)) this.emit('toc', this.v); }
+    const stride = (.30 + this.v * .17) * TALL; this.phase += this.v * dt / stride; const f = Math.floor(this.phase); if (f !== this.foot) { this.foot = f; this.emit('step', f & 1, this.v); if (this.v > .1 && (M !== 'chasse' ? f & 1 : f % 2 === 0)) this.emit('toc', this.v); }
     // she shuts doors behind her when calm
     if (M === 'calme') for (const q of this.w.doors) if (q.by === 'mamie' && q.target > .5 && Math.hypot(q.x - this.p.x, q.z - this.p.z) > 1.15 && Math.hypot(q.x - this.p.x, q.z - this.p.z) < 2.2 && Math.abs(q.y - this.p.y) < 1) { if (this.rnd() < .6) { q.target = 0; this.know.doors[q.i] = false; this.emit('door', q, false); } q.by = null; }
   }
