@@ -17,7 +17,7 @@ W={ # name: regex, filters, kbit
 'shot':('100-CC0-SFX_0/shot_01','lowpass=f=5000,volume=0.9',80),'laugh':('witchlaugh.wav','asetrate=44100*0.86,aresample=44100,aecho=0.8:0.7:60|140:0.3|0.2,loudnorm=I=-15',96),'scream':('80-CC0-creature-SFX_0/scream_01','aecho=0.8:0.6:45:0.3,loudnorm=I=-10',96),'breath':('breathing tired.wav','atrim=0:7,loudnorm=I=-20',64),
 'engine':('generic_car_startengine.wav','loudnorm=I=-14',96),'motor':('Car_Engine_Loop.ogg','loudnorm=I=-15',96),'cardoor':('Car_Door_Close.ogg','volume=1.3',80),'whisper1':('whisper_1.ogg','aecho=0.8:0.7:90|170:0.4|0.3,loudnorm=I=-22',64),'whisper2':('whisper_3.ogg','aecho=0.8:0.7:90|170:0.4|0.3,loudnorm=I=-22',64),
 'rain':('amb_rain_loop_1.ogg','atrim=0:24,loudnorm=I=-24',96),'drone':('ambient_horror_0.ogg','atrim=0:60,loudnorm=I=-24',96),'heart':('heartbeat_slow_0.wav','atrim=0:4,bass=g=5,loudnorm=I=-14',64),'tick':('tickloop-amp.wav','atrim=0:12,loudnorm=I=-24',64),'fire':('fire-crackling/fire-1_0.ogg','atrim=0:20,loudnorm=I=-24',80),
-'woodhit':('sfx100v2_wood_hit','volume=1.4',80),'switch':('sfx100v2_switch','volume=1.5',64),'squeak1':('wood_squeak_01','volume=1.5',64),'squeak2':('wood_squeak_02','volume=1.5',64),'cloth':('Cloth/Cloth_03','volume=1.6',64),'hit':('horror-hit-soundpack-1/.*(wav|ogg|mp3)$','loudnorm=I=-12',96)}
+'woodhit':('sfx100v2_wood_hit','volume=1.4',80),'switch':('sfx100v2_switch','volume=1.5',64),'squeak1':('wood_squeak_01','volume=1.5',64),'squeak2':('wood_squeak_02','volume=1.5',64),'cloth':('Cloth/Cloth_03','volume=1.6',64)}
 ctx=ssl.create_default_context(cafile='/root/.ccr/ca-bundle.crt')
 def job(k):
     rx,flt,br=W[k]; n=find(rx)
@@ -32,9 +32,6 @@ bp=lambda x,a,b:sosfilt(butter(2,[a,b],'band',fs=SR,output='sos'),x); lp=lambda 
 def room(x,t=.5,m=.25): 
     n=int(SR*t); ir=rng.standard_normal(n)*np.exp(-np.arange(n)/SR*7/t); ir=lp(ir,3500); ir/=np.sqrt((ir**2).sum()); return np.r_[x,np.zeros(n)]+m*fftconvolve(np.r_[x,np.zeros(n)],ir)[:len(x)+n]
 def synth():
-    # cane on wood
-    for k,(f0,d) in enumerate(((150,.06),(132,.07),(165,.055)),1):
-        t=np.arange(int(.35*SR))/SR; x=np.sin(2*np.pi*f0*t)*np.exp(-t/d)+.7*np.sin(2*np.pi*f0*2.7*t)*np.exp(-t/.03)+.4*np.sin(2*np.pi*f0*6.1*t)*np.exp(-t/.012)+.5*bp(rng.standard_normal(len(t)),700,3500)*np.exp(-t/.006); out(f'cane{k}',room(x,.4,.3))
     # slippers
     for k in(1,2,3):
         t=np.arange(int(.42*SR))/SR; e=np.exp(-((t-.15-.02*k)/.075)**2); x=bp(rng.standard_normal(len(t)),350+40*k,2400)*e*(1+.5*np.sin(2*np.pi*31*t)); x+=.9*lp(rng.standard_normal(len(t)),180)*np.exp(-((t-.29)/.03)**2)*3; out(f'slip{k}',room(x,.3,.2),64,.6)
