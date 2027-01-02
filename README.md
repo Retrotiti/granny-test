@@ -93,6 +93,17 @@ node tests/bot.mjs normal      # partie jouée au hasard
 node tests/stuck.mjs           # Mamie ne reste jamais bloquée, et visite toute la maison
 node tests/stare.mjs           # elle fixe la fente d'une armoire, exactement pareil avec ou sans joueur dedans
 node tests/starepic.mjs h2 h5  # photos de ce regard et des boutons
+node tests/car.mjs             # réparation de la voiture, étape par étape
+node tests/film.mjs car_ 3 8   # films de sortie et de fin (car_, porte_, garde), avec photos aux secondes données
+node tests/scare.mjs - sourire # mises en scène de la capture (sourire, noir, brutal), debout ou dans une cachette (h2)
+node tests/tune.mjs            # la berceuse : juste, rare, coupée au moindre bruit
+node tests/hidden.mjs          # combien de fois Mamie trouve un joueur caché, à chaque niveau
+node tests/walls.mjs           # rien ne répond à travers un mur
+node tests/deal.mjs 60         # distribue les objets de 300 parties : tous là, chacun à une de ses places
+node tests/phone.mjs           # geste retour, téléphone tenu droit, micro coupé, image perdue par le téléphone
+python3 tools/check_doors.py   # aucune porte ouverte n'entre dans un mur
+python3 tools/check_dark.py    # aucune face noire visible (embreex)
+python3 tools/check_back.py    # aucune surface vue à l'envers (embreex)
 node tests/power.mjs           # coupure de courant par l'orage, pièges à désarmer, avec photos
 node tests/tall.mjs 1 1.28     # taille de Mamie à côté du joueur, avec photos
 node tests/arm.mjs             # photos de sa main libre dans chaque situation

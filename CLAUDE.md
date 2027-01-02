@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 2 janvier 2027, après deux séries de corrections demandées avec des photos, puis une recherche de bugs dans tout le jeu. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 2 janvier 2027, après une nuit de travail sur une liste de 13 points (section 5). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -30,9 +30,14 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 - Mamie gentille de loin, morte-vivante de près.
 - Les objets utiles brillent légèrement. Les tiroirs et les meubles s'ouvrent.
 - Musique de menu, fonds sonores, musique de poursuite, cri quand elle nous voit.
+- **Notre propre berceuse** (jamais « Au clair de la lune » ni un air connu). Mamie la fredonne de temps en temps, pas tout le temps.
+- Voiture : batterie posée, vis serrées avec la clé à molette, bidon vidé en 7 secondes, clé, puis une scène de sortie.
+- Objets posés là où quelqu'un les aurait rangés.
+- Capture vraiment terrifiante, et une scène où Mamie garde le joueur quand la partie est perdue.
+- Phrases de Mamie bien prononcées (la voix peut rester un peu étrange).
 
 **Refusé**
-- La pièce de la grande araignée et la troisième sortie.
+- La pièce de la grande araignée et la troisième sortie (il a ensuite demandé d'y **réfléchir**, sans toucher au jeu : voir `etudes/sortie/`).
 - Retenir sa respiration dans l'armoire.
 - La canne de Mamie (enlevée à sa demande).
 - La voiture sous un drap, et l'effet de caméra trop fort (grain, bords sombres, voile) : il veut bien voir.
@@ -41,7 +46,7 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 
 - 14 pièces (numéro dans le code) : 0 chambre, 1 palier, 2 chambre de Mamie, 3 entrée, 4 salon, 5 cuisine, 6 garage, 7 salle à manger, 8 bibliothèque, 9 couloir, 10 salle de bain, 11 chambre d'enfant, 12 cave, 13 atelier.
 - 17 portes, 11 cachettes, 5 jours, 5 niveaux (entraînement, facile, normal, difficile, extrême).
-- Porte : pied-de-biche, coupe-boulons, clé. Voiture : batterie, essence, clé. Aussi : fusil à fléchettes, vases à lancer, pièges.
+- Porte : pied-de-biche, coupe-boulons, clé. Voiture : batterie, clé à molette, essence, clé. Aussi : fusil à fléchettes, vases à lancer, pièges.
 - Plein écran, icône, mode sans internet, mises à jour automatiques.
 - Mamie ne reste plus bloquée (`tests/stuck.mjs`).
 - Cachettes : on voit la pièce, on tourne la tête, bouton « Sortir » dans le coin en bas à droite.
@@ -50,7 +55,20 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 
 ## 5. Dernières livraisons
 
-Aucune tâche acceptée en attente. Demander à l'utilisateur **si le son sort bien sur la télé maintenant**, et ce qu'il pense de la grande bibliothèque et des tableaux.
+Demander à l'utilisateur ce qu'il pense de la nuit de travail (rapport sur son Google Drive), et **si le son sort bien sur la télé maintenant**.
+
+**La nuit du 2 janvier : ses 13 points**
+1. **Berceuse** : `tools/theme.py` contient la mélodie (à nous), `tools/music.py` refait les musiques avec elle, `tools/fredon.py` la fait fredonner (`hum1` à `hum3`, et `humg` + `humz` pour la fin perdue). Dans `main.js` : `alone()` choisit quand elle fredonne ou parle seule (environ toutes les 90 s, 12 % du temps calme), `stopTune()` coupe net au moindre bruit. `tests/tune.mjs`.
+2. **Voiture** : étapes `WORK` et `work()` (serrer 4 s, verser 7 s, on lâche = on reprend où on en était). La batterie est dans le bon sens. `tests/car.mjs`. **Films** dans `film.js`, lancés par `roll(nom, suite)` : `car_` (15 s), `porte_` (10 s), `garde` (26 s). On passe un film en touchant l'écran. Dehors est fait par calcul, sans image. `tests/film.mjs car_ 3 8 12` fait les photos.
+3. **Cachettes** : quand elle fouillait une pièce, elle ouvrait presque toutes les cachettes. Maintenant chaque cachette est un pari décidé une fois par minute (`open` dans `LEVELS`) : trouvé 28 fois sur 100 en normal au lieu de 68 (facile 20, difficile 39, extrême 61). `tests/hidden.mjs`.
+4. **Autre sortie** : étude seule, dans `etudes/sortie/`. **Pas un accord pour l'ajouter.**
+5. **Objets** : les outils au garage, à l'atelier ou à la cave, sur une caisse ou un établi ; les clés dans des endroits de tous les jours. `SPOTS` dans `layout.py`, `PLACE` dans `main.js`. `tests/deal.mjs` distribue 300 parties et vérifie. `tests/spotpics.mjs` fait les photos.
+6. **À travers les murs** : `inside()` et la pièce de chaque chose ; plus rien ne répond depuis une autre pièce. `tests/walls.mjs`.
+7. **Porte du garage** : elle s'arrête avant le mur. `tools/check_doors.py`.
+8. **Voix** : voir plus bas.
+9. **Capture** : `scare.js`, trois mises en scène (`FORMS` : sourire, noir, brutal), nouveaux cris (`tools/cri.py`). `tests/scare.mjs - sourire -1.1 .06 .3 .7 1.05` fait les photos. Dans la voiture, toujours « noir ».
+10. **Fin perdue** : film `garde`, au jour 5.
+11. **Bugs** : geste « retour » du téléphone (ouvre la pause au lieu de fermer le jeu : `guard()`), téléphone tenu droit (pause), sortie de la voiture moteur allumé, oreille bloquée quand on coupe le micro, image perdue par le téléphone (un toucher relance), fredonnement qui continuait au menu. `tests/phone.mjs`. **Maison** : faces noires des chaises, caisses, armoires et du lit de Mamie (étape `noirs`, `tools/check_dark.py`), nappe et assiettes à l'envers (`envers`, `bord_nappe`, `tools/check_back.py`), tonneaux noirs (`couvercles`), gros bloc de bois de la cuisine (`vide_linge`).
 
 **La recherche de bugs du 2 janvier** (demandée : « cherche les bugs ou problèmes d'affichage, annonce-les-moi et corrige »)
 - **Points blancs qui scintillent** sur les bibliothèques : la lumière calculée d'avance sortait de ses limites sur les triangles très fins (`clamp(vL1, 0., 1.)` dans `shaders.js`).
@@ -136,6 +154,13 @@ Servir le jeu : `python3 -m http.server 8123 --bind 127.0.0.1 -d game`. Playwrig
 
 | Commande | Ce qu'elle vérifie |
 |---|---|
+| `node tests/phone.mjs` | geste retour, téléphone droit, micro coupé, image perdue |
+| `node tests/hidden.mjs` | combien de fois elle trouve le joueur caché |
+| `node tests/walls.mjs` | rien ne répond à travers un mur |
+| `node tests/deal.mjs` | tous les objets sont là, bien rangés, sur 300 parties |
+| `node tests/tune.mjs` | la berceuse est juste et rare |
+| `node tests/film.mjs car_` (puis `porte_`, `garde`) | les trois films se finissent bien |
+| `python3 tools/check_dark.py`, `check_back.py` | pas de face noire, pas de surface à l'envers |
 | `node tests/touch.mjs` | portes, tiroirs et voiture répondent sur toute leur surface |
 | `python3 tools/check_gaps.py` | aucune fente entre les murs |
 | `node tests/throw.mjs` | objets bien posés, lancer et casse des vases (`film` : photos) |
