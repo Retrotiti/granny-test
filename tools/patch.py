@@ -187,4 +187,32 @@ def tonneaux():   # the barrels lying in the cellar had no head: one saw a black
     c=len(p); I=[i]
     for q in A: I.append(q[3]+c); c+=len(q[0])
     H.put(d,p=np.r_[p,*[a[0] for a in A]],n=np.r_[n,*[a[1] for a in A]],u=np.r_[u,*[a[2] for a in A]],i=np.concatenate(I),l=np.clip(np.round(np.r_[l,*[a[4] for a in A]]),0,255)); print('  heads',len(A),L.round())
+@step
+def poele():   # the stove of the workshop: its rings touch each other, and the light there was zero: thin black lines
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components; from scipy.spatial import cKDTree
+    d=next(d for d in W['stat'] if d['z']==13 and d['m'].startswith('scandinavian_masonry')); p,n,i,l=H.pos(d),H.nor(d),H.idx(d),H.light(d).astype(float); q,v=np.unique(np.round(p,4),axis=0,return_inverse=True); v=v.ravel(); j=v[i]
+    c=connected_components(coo_matrix((np.ones(2*len(j)),(np.r_[j[:,0],j[:,1]],np.r_[j[:,1],j[:,2]])),shape=(len(q),)*2),directed=False)[1][v]; lo=np.array([p[c==k].min(0) for k in range(c.max()+1)]); hi=np.array([p[c==k].max(0) for k in range(c.max()+1)])
+    wide=((hi-lo)[:,0]>.7)[c]; lit=wide&(l[:,6]>70)&(l[:,:3].sum(1)>60); t=cKDTree(p[lit]); D,K=t.query(p[wide],k=40,distance_upper_bound=.16); N,L=np.r_[n[lit],[[0,0,0]]],np.r_[l[lit],[[0]*8]]
+    w=np.clip((N[K]*n[wide][:,None]).sum(2)-.3,0,1)*np.exp(-(np.minimum(D,1)/.05)**2); s=w.sum(1,keepdims=True); m=(w[...,None]*L[K]).sum(1)/np.maximum(s,1e-9); ok=s[:,0]>1e-3; a=l[wide]; b=np.where(ok[:,None],np.maximum(a,m*.9),a); l[wide]=b
+    # two rods and a string as thin as a hair stuck out of its side: seen from afar they flickered
+    thin=((lo[:,2]<7.77)&(hi[:,2]<7.83)&(lo[:,1]>-1.7)&(lo[:,2]<7.76)); g=thin[c]; print('  stove',int(wide.sum()),'lifted',int((b.sum(1)-a.sum(1)>40).sum()),'thin',[(lo[k].round(2).tolist(),hi[k].round(2).tolist()) for k in np.where(thin)[0]])
+    i=i[~g[i[:,0]]]; l=np.clip(l,0,255)
+    # and between the rings there were real slits: a lining just behind them, seen only through the slits
+    ax,az=(p[wide&(p[:,1]>-1.9)][:,[0,2]].min(0)+p[wide&(p[:,1]>-1.9)][:,[0,2]].max(0))/2; T_=p[i[wide[i].all(1)]]; A=np.radians(np.arange(150,391,7.5)); M=len(A); P2,I2=[],[]; c0=0
+    A=np.r_[A]; dr=np.c_[np.sin(A),np.zeros(M),np.cos(A)]; e1,e2=T_[:,1]-T_[:,0],T_[:,2]-T_[:,0]
+    def far(y):   # distance from the axis to the outside, all around at height y
+        o=np.array([ax,y,az]); R=np.zeros(M); s0=o-T_[:,0]; qv=np.cross(s0,e1)
+        for k in range(M):
+            h_=np.cross(dr[k],e2); a_=(e1*h_).sum(1); ok=abs(a_)>1e-12; f_=1/np.where(ok,a_,1); u_=f_*(s0*h_).sum(1); v_=f_*(qv@dr[k]); t_=f_*(e2*qv).sum(1); hit=ok&(u_>=0)&(v_>=0)&(u_+v_<=1)&(t_>.2); R[k]=t_[hit].max() if hit.any() else np.nan
+        return R
+    for y0,y1 in((-2.2,-2.03),(-1.68,-1.5),(-1.2,-1.0)):
+        Y=np.arange(y0,y1+1e-6,.01); R=np.array([far(y) for y in Y]); R=np.where(np.isnan(R),np.nanmedian(R),R); E=np.pad(R,1,mode='edge'); R=np.min([E[1+a:len(Y)+1+a,1+b:M+1+b] for a in(-1,0,1) for b in(-1,0,1)],axis=0)-.003; r=len(Y)
+        P2.append(np.stack([ax+R*np.sin(A),np.repeat(Y[:,None],M,1),az+R*np.cos(A)],2).reshape(-1,3)); f_=np.array([v for a in range(r-1) for b in range(M-1) for v in((a*M+b,a*M+b+1,(a+1)*M+b+1),(a*M+b,(a+1)*M+b+1,(a+1)*M+b))]); I2.append(f_+c0+len(p)); c0+=r*M
+    P2=np.concatenate(P2); N2=np.c_[P2[:,0]-ax,np.zeros(len(P2)),P2[:,2]-az]; N2/=np.linalg.norm(N2,axis=1,keepdims=True); D,K=cKDTree(p[wide]).query(P2,k=40); w=(np.clip((n[wide][K]*N2[:,None]).sum(2)-.3,0,1)+1e-4)*np.exp(-(D/.05)**2); L2=(w[...,None]*l[wide][K]).sum(1)/w.sum(1,keepdims=True)*[.72,.72,.72,.72,.72,.72,.72,1]
+    uv=H.uv(d); mid=p[i].mean(1); b_=i[wide[i].all(1)&(abs(mid[:,1]+1.33)<.1)&(mid[:,0]<14.15)]; big=b_[np.argmax(np.linalg.norm(np.cross(p[b_[:,1]]-p[b_[:,0]],p[b_[:,2]]-p[b_[:,0]]),axis=1))]; u0=uv[big].mean(0); U2=u0+np.c_[N2[:,2],P2[:,1]+1.6]*.004; print('  lining',len(P2),sum(map(len,I2)),'axis',ax.round(3),az.round(3))
+    H.put(d,p=np.r_[p,P2],n=np.r_[n,N2],u=np.r_[uv,U2],i=np.r_[i,np.concatenate(I2)],l=np.clip(np.round(np.r_[l,L2]),0,255))
+@step
+def portes_cuisine():   # the white cupboard and the sink opened one through the other
+    for m in W['plan']['mv']:
+        if m['z']==5 and m['name']=='placard' and(abs(m['piv'][0]-7.4894)<.01 or abs(m['piv'][0]-7.58)<.01): m['amt']=88.*np.sign(m['amt']); print('  door',m['piv'],m['amt'])
 H.save()

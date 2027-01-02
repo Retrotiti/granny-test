@@ -66,6 +66,7 @@ node tests/flow.mjs car        # sortie par la voiture
 node tests/touch.mjs           # portes, tiroirs et voiture répondent sur toute leur surface
 python3 tools/check_gaps.py    # aucune fente entre les murs (numpy, embreex)
 python3 tools/check_twins.py   # aucune surface au même niveau qu'une autre (elles clignotent)
+python3 tools/check_open.py    # aucun meuble ouvert n'en traverse un autre, ni un rideau
 node tests/spots.mjs           # note où est posé chaque objet à chaque endroit, puis :
 python3 tools/lay.py           # calcule leurs places exactes (plan.lay), et
 python3 tools/check_spots.py   # vérifie que rien ne flotte, ne traverse un meuble ou ne gêne une porte
