@@ -53,7 +53,7 @@ Les sons et la voix sont déjà prêts dans `game/snd/`, les musiques dans `game
 
 - `python3 tools/fond.py` fabrique la musique légère qui joue pendant toute la partie (`m_fond.mp3`). Il faut seulement `numpy` et `ffmpeg`.
 - `python tools/music.py` écrit et joue les musiques (menu, trois ambiances, tension, recherche, poursuite, cri, fuite). Il faut `mido`, `fluidsynth` et la banque `fluid-soundfont-gm`.
-- `python tools/voice.py --check` fabrique la voix de Mamie : une voix Kokoro vieillie avec `pyworld`, plusieurs prises par phrase, la meilleure est gardée. Les modèles Kokoro et Whisper viennent des fichiers à télécharger de `k2-fsa/sherpa-onnx`.
+- `python tools/voice.py` fabrique la voix de Mamie : la voix française « siwis » de Piper, vieillie avec `pyworld` **sur les voyelles seulement** (une consonne étirée rend le mot faux), jusqu'à 12 prises par phrase. Quatre outils qui comprennent la parole écoutent chaque prise et la mieux comprise est gardée. Il faut `onnxruntime`, `piper-tts`, `sherpa-onnx`, et les modèles cités en haut du fichier, à télécharger de `k2-fsa/sherpa-onnx`. Les phrases sont aussi écrites dans `LINES` de `main.js` : changer les deux. Le cri (`shriek`) vient encore de l'ancienne voix, Kokoro.
 - `python tools/sounds.py house` puis `python tools/sounds.py voice` mettent les bruits de la maison et la voix dans `game/snd/`, et `python tools/pack.py` réunit le tout dans `data/sound.mp3`.
 
 ## Essais
@@ -114,7 +114,7 @@ node tests/arm.mjs             # photos de sa main libre dans chaque situation
 - Décors et matières : Poly Haven (CC0)
 - Corps et vêtements de Mamie : communauté MakeHuman (CC0), préparés par vrm-avatar-maker (MIT)
 - Sons : OpenGameArt (CC0), et sons fabriqués pour le jeu
-- Voix de Mamie : Kokoro-82M (Apache 2.0), corpus SIWIS (CC BY 4.0), modifiée
+- Voix de Mamie : voix Piper « siwis », corpus SIWIS (CC BY 4.0), modifiée ; cri : Kokoro-82M (Apache 2.0), modifié
 - Musique : écrite pour le jeu, air original, « La berceuse de Mamie » (`tools/theme.py`), instruments FluidR3 GM (MIT)
 - Moteur 3D : three.js (MIT)
 - Polices : IM Fell DW Pica et Alegreya Sans (SIL OFL 1.1)

@@ -65,7 +65,7 @@ Demander à l'utilisateur ce qu'il pense de la nuit de travail (rapport sur son 
 5. **Objets** : les outils au garage, à l'atelier ou à la cave, sur une caisse ou un établi ; les clés dans des endroits de tous les jours. `SPOTS` dans `layout.py`, `PLACE` dans `main.js`. `tests/deal.mjs` distribue 300 parties et vérifie. `tests/spotpics.mjs` fait les photos.
 6. **À travers les murs** : `inside()` et la pièce de chaque chose ; plus rien ne répond depuis une autre pièce. `tests/walls.mjs`.
 7. **Porte du garage** : elle s'arrête avant le mur. `tools/check_doors.py`.
-8. **Voix** : voir plus bas.
+8. **Voix** : les 37 phrases refaites avec une autre voix française, et 6 nouvelles qu'elle dit toute seule (`a1` à `a6`, liste `ALONE`). La cause : l'ancienne voix avalait le début des mots et ajoutait un petit « et » devant, puis le vieillissement étirait les consonnes. Maintenant seules les voyelles sont vieillies (`old()` dans `tools/voice.py`), et quatre outils qui comprennent la parole choisissent la meilleure prise : comprises à 99,9 %, contre 97 % avant. Cinq phrases changent de mots (`c4`, `h1`, `m3`, `d1`, `w1`). Le cri n'a pas changé.
 9. **Capture** : `scare.js`, trois mises en scène (`FORMS` : sourire, noir, brutal), nouveaux cris (`tools/cri.py`). `tests/scare.mjs - sourire -1.1 .06 .3 .7 1.05` fait les photos. Dans la voiture, toujours « noir ».
 10. **Fin perdue** : film `garde`, au jour 5.
 11. **Bugs** : geste « retour » du téléphone (ouvre la pause au lieu de fermer le jeu : `guard()`), téléphone tenu droit (pause), sortie de la voiture moteur allumé, oreille bloquée quand on coupe le micro, image perdue par le téléphone (un toucher relance), fredonnement qui continuait au menu. `tests/phone.mjs`. **Maison** : faces noires des chaises, caisses, armoires et du lit de Mamie (étape `noirs`, `tools/check_dark.py`), nappe et assiettes à l'envers (`envers`, `bord_nappe`, `tools/check_back.py`), tonneaux noirs (`couvercles`), gros bloc de bois de la cuisine (`vide_linge`).
@@ -137,6 +137,11 @@ L'utilisateur a demandé de les garder. **Ce n'est pas encore un accord pour les
 - 8\. Entrouvrir une porte : accroupi, la main ouvre la porte d'un petit peu, sans bruit, pour regarder.
 - 11\. Le téléphone de l'entrée sonne : une ou deux fois par partie, et Mamie va voir.
 - 12\. Le carnet : l'écran de pause montre où en sont les deux sorties (planches, chaîne, clé, batterie, essence).
+
+Idées 13 à 25, **proposées** dans le rapport de la nuit du 2 janvier (même numérotation, pas encore de réponse) :
+- 13\. La partie se garde toute seule si le téléphone ferme le jeu. 14\. La poupée qui change de place quand on ne la regarde pas. 15\. La fenêtre et les draps (`etudes/sortie/`). Ce sont les trois que je conseille.
+- 16\. Le défi : même maison pour les deux, le plus rapide gagne. 17\. Mamie range ce qu'on laisse ouvert, si elle le voit. 18\. Le journal : six pages cachées. 19\. De l'huile sur une porte qui grince. 20\. On voit les mains du joueur. 21\. Mamie change chaque jour.
+- 22\. Un vrai miroir dans la salle de bain. 23\. Ses traces de pas mouillées les jours d'orage. 24\. Une petite aide la première minute. 25\. Des récompenses.
 
 ## 6. Livrer un changement
 
