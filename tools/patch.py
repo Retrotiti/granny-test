@@ -136,4 +136,55 @@ def tableaux():   # one kind grandmother, one bad one, and 14 other frightening 
         for q,nm in enumerate(names):
             s=slice(q*g,(q+1)*g); assert np.ptp(p[s],axis=0).max()<1.1,(d['z'],k,np.ptp(p[s],axis=0)); x,y=C[nm]; v=u[s]; v=np.c_[(v[:,0]-lim[0])/(lim[1]-lim[0]),(v[:,1]-lim[2])/(lim[3]-lim[2])].clip(0,1)*.985+.0075; u[s]=(v+[x,y])/4
         H.put(d,u=u); d['m']='tableaux'
+@step
+def planches():   # planks lying at the very same level fought for the picture (every door, skirting boards, fireplace): one millimetre apart now
+    import check_twins as TW; WOOD=('@trim','@brick','@stone','@plank','@door','@metal')
+    for n in('door','front'): TW.apart(H,[d for d in W['dyn'][n] if d['m'].startswith('@door')])
+    for z in range(14):
+        D=[d for d in W['stat'] if d['z']==z and d['m'].split('|')[0] in WOOD and 'mv' not in d]
+        if D: TW.apart(H,D)
+@step
+def retouches():   # small things seen in the pictures
+    # two low cupboards turned around the middle of the furniture: their door went inside instead of opening
+    for k,q in enumerate(P['mv']):
+        if q['kind']!='turn': continue
+        v=np.concatenate([H.pos(d) for d in W['stat'] if d.get('mv')==k]); lo,hi=v.min(0),v.max(0)
+        if all(lo[a]-.02<=q['piv'][a]<=hi[a]+.02 for a in(0,2)): continue
+        r=np.radians(q['rot']); left=np.array([-np.cos(r),0,np.sin(r)])*(1 if q['amt']<0 else -1); c=(lo+hi)/2; e=(hi-lo)/2; q['piv']=[round(float(x),4) for x in c+left*np.abs(e@np.abs(left))]; print('  hinge',k,q['name'],q['piv'])
+    # the curtains of the child's room came through the back of the bed: they stop above it
+    d=find(11,'@velvet')[0]; p,i=H.pos(d),H.idx(d); m=(p[:,0]>14.7)&(p[:,2]>8.3)&(p[:,2]<10.3); cut=4.135; low=m&(p[:,1]<cut); print('  curtain',m.sum(),low.sum()); p[low,1]=cut; a=np.linalg.norm(np.cross(p[i[:,1]]-p[i[:,0]],p[i[:,2]]-p[i[:,0]]),axis=1); H.put(d,p=p,i=i[~(low[i].all(1)|((a<1e-7)&low[i].any(1)))])
+    # the box on the child's bedside table hung over the edge
+    d=find(11,'CheeseBox_01|CheeseBox_01')[0]; p=H.pos(d); lo=p.min(0); H.put(d,p=(p-lo)*.7+[14.362,lo[1],7.376])
+    # the grey sacks of the garage had holes at their corners
+    d=find(6,'@linen')[0]; p,i=H.pos(d),H.idx(d); _,w=np.unique(np.round(p*4000).astype(int),axis=0,return_inverse=True); w=w.ravel(); E={}
+    for t in i:
+        for a,b in((0,1),(1,2),(2,0)): E[(w[t[a]],w[t[b]])]=(t[a],t[b])
+    edge={a:(b,E[(a,b)]) for a,b in E if (b,a) not in E}; new=[]
+    for a in list(edge):
+        b=edge.get(a,(None,))[0]; c=edge.get(b,(None,))[0]
+        if c is not None and edge.get(c,(None,))[0]==a and a<b and a<c: new.append([edge[a][1][0],edge[c][1][0],edge[b][1][0]])
+    print('  corners',len(new)); H.put(d,i=np.r_[i,new])
+@step
+def ombre_rideau():   # the shadow of the long curtain stayed on the back of the bed: light taken from around it
+    from scipy.spatial import cKDTree
+    for d in W['stat']:
+        if d['z']!=11 or not d['m'].startswith('vintage_day_bed'): continue
+        p,n,l=H.pos(d),H.nor(d),H.light(d).astype(float).copy(); s=np.where((p[:,1]>3.45)&(n[:,0]<-.3))[0]; 
+        if not len(s): continue
+        t=cKDTree(p[s]); new=l.copy()
+        for k in s:
+            q=s[t.query_ball_point(p[k],.30)]; q=q[(n[q]@n[k])>.6]
+            if len(q)>5: new[k]=np.maximum(l[k],np.percentile(l[q],70,axis=0))
+        print('  bed',d['m'],len(s),(abs(new-l).max(1)>20).sum()); H.put(d,l=np.clip(np.round(new),0,255))
+@step
+def tonneaux():   # the barrels lying in the cellar had no head: one saw a black hole
+    b=next(d for d in W['stat'] if d['z']==12 and d['m'].startswith('wine_barrel')); bp,bn,bl=H.pos(b),H.nor(b),H.light(b).astype(float); d=find(12,'@plank')[0]; p,n,u,i,l=H.pos(d),H.nor(d),H.uv(d),H.idx(d),H.light(d); r=.279; A=[]
+    for z,y in((1.,-2.524),(1.78,-2.524),(2.56,-2.524),(1.39,-1.876),(2.17,-1.876)):
+        for k in range(5):   # five boards, each a little forward or back
+            a,c=-r+k*2*r/5+.0015,-r+(k+1)*2*r/5-.0015; t=np.linspace(a,c,5); e=np.sqrt(np.maximum(r*r-t*t,1e-6)); x=14.046+.003*((k*7+int(z*10))%3); m=len(t)
+            q=np.r_[np.c_[np.full(m,x),y-e,z+t],np.c_[np.full(m,x),y+e,z+t]]; f=[v for j in range(m-1) for v in((j,j+1,m+j),(j+1,m+j+1,m+j))]; f=np.array(f); g=np.cross(q[f[0][1]]-q[f[0][0]],q[f[0][2]]-q[f[0][0]])[0]; f=f if g<0 else f[:,::-1]
+            s_=(bp[:,0]<14.05)&(bn[:,0]<-.4)&(np.hypot(bp[:,1]-y,bp[:,2]-z)<.40); assert s_.sum()>20; L=np.median(bl[s_],axis=0); lt=np.tile(L,(2*m,1)); lt[m:]*=.9; A.append((q,np.tile([-1.,0,0],(2*m,1)),np.c_[q[:,2]+.31*k+z,q[:,1]],f,lt))
+    c=len(p); I=[i]
+    for q in A: I.append(q[3]+c); c+=len(q[0])
+    H.put(d,p=np.r_[p,*[a[0] for a in A]],n=np.r_[n,*[a[1] for a in A]],u=np.r_[u,*[a[2] for a in A]],i=np.concatenate(I),l=np.clip(np.round(np.r_[l,*[a[4] for a in A]]),0,255)); print('  heads',len(A),L.round())
 H.save()

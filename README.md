@@ -65,6 +65,12 @@ node tests/flow.mjs front      # sortie par la porte
 node tests/flow.mjs car        # sortie par la voiture
 node tests/touch.mjs           # portes, tiroirs et voiture répondent sur toute leur surface
 python3 tools/check_gaps.py    # aucune fente entre les murs (numpy, embreex)
+python3 tools/check_twins.py   # aucune surface au même niveau qu'une autre (elles clignotent)
+node tests/spots.mjs           # note où est posé chaque objet à chaque endroit, puis :
+python3 tools/lay.py           # calcule leurs places exactes (plan.lay), et
+python3 tools/check_spots.py   # vérifie que rien ne flotte, ne traverse un meuble ou ne gêne une porte
+node tests/flicker.mjs 0 4     # rien ne clignote (0 à 3 : quatre parts)
+node tests/rules.mjs play      # capture dans la voiture, pause, retour dans le jeu (end : images de fin)
 node tests/throw.mjs           # objets bien posés, lancer, vases qui cassent (film : photos)
 python3 tests/ears.py          # le micro : Mamie entend la voix, pas le son du jeu (numpy, scipy, ffmpeg)
 node tests/menu.mjs            # le menu ne tremble pas

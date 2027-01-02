@@ -54,7 +54,7 @@ void main(){ vUv=uv; vP=(modelMatrix*vec4(position,1.)).xyz; vN=mat3(modelMatrix
 export const STATIC_F = (lm) => HEAD + SURF + /* glsl */`
 uniform sampler2D tL1, tL2; uniform int uZone; uniform float uHi; in vec2 vLm; centroid in vec3 vL1, vL2; layout(location=0) out vec4 o;
 void main(){ Sf s=surf();
-  ${lm ? 'vec3 a=texture(tL1,vLm).rgb, b=texture(tL2,vLm).rgb;' : 'vec3 a=vL1,b=vL2;'} a*=a*uRng; b.xy*=b.xy*uRng;
+  ${lm ? 'vec3 a=texture(tL1,vLm).rgb, b=texture(tL2,vLm).rgb;' : 'vec3 a=clamp(vL1,0.,1.)*step(max(vL1.r,max(vL1.g,vL1.b)),1.01),b=clamp(vL2,0.,1.)*step(max(vL2.r,max(vL2.g,vL2.b)),1.01); /* on very thin triangles the value can run far outside: shade there, not a white spot */'} a*=a*uRng; b.xy*=b.xy*uRng;
   // the house rots a little more each day
   if(uDecay>0.){ vec2 q=abs(s.Ng.y)>.5?s.P.xz:vec2(s.P.x+s.P.z,s.P.y*.55); float n=fbm(q*1.3+float(uZone)*3.1), m=fbm(q*5.+9.); float k=smoothstep(.62-.42*uDecay,.80-.28*uDecay,n+.22*m); s.alb*=mix(vec3(1.),vec3(.20,.15,.13),k*.85); s.rough=mix(s.rough,.35,k*.5); }
   // soot inside the hearth and above it

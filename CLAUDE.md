@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 2 janvier 2027, après deux séries de corrections demandées avec des photos (la dernière : bibliothèque, tableaux, vases, mur, menu, son sur la télé). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 2 janvier 2027, après deux séries de corrections demandées avec des photos, puis une recherche de bugs dans tout le jeu. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -51,6 +51,13 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 ## 5. Dernières livraisons
 
 Aucune tâche acceptée en attente. Demander à l'utilisateur **si le son sort bien sur la télé maintenant**, et ce qu'il pense de la grande bibliothèque et des tableaux.
+
+**La recherche de bugs du 2 janvier** (demandée : « cherche les bugs ou problèmes d'affichage, annonce-les-moi et corrige »)
+- **Points blancs qui scintillent** sur les bibliothèques : la lumière calculée d'avance sortait de ses limites sur les triangles très fins (`clamp(vL1, 0., 1.)` dans `shaders.js`).
+- **Planches au même niveau** (les 17 portes, plinthes, cheminée) qui se battaient pour s'afficher : écartées d'un millimètre (étape `planches`). `tools/check_twins.py` les cherche, `tests/flicker.mjs` mesure ce qui clignote.
+- **Objets posés** : presque tous flottaient de 2 à 5 cm, certains traversaient un carton ou un mur, ou gênaient une porte. `tools/lay.py` calcule la place exacte de chaque objet à chaque endroit (`plan.lay`, lu par `lie()`), `tools/check_spots.py` contrôle. **À relancer si on change un meuble, un endroit ou `PLACE`** : `node tests/spots.mjs`, `python3 tools/lay.py`, `node tests/spots.mjs`, `python3 tools/check_spots.py`. Le fusil est couché, le coupe-boulons ne va plus dans les tiroirs (trop long).
+- **Décor** (étapes `retouches`, `ombre_rideau`, `tonneaux`) : deux petits placards s'ouvraient vers l'intérieur, rideaux à travers le lit d'enfant, boîte qui dépassait de la table de nuit, trous aux coins des sacs gris, tonneaux sans fond.
+- **Règles** : prise dans la voiture, la clé retombe devant la portière (avant, elle était perdue) et le moteur s'arrête ; image de fin en voiture, sans tremblement ; Mamie au menu en « Visite » ; micro allumé pendant la pause ; volume pendant la pause ; plus de son quand on quitte l'application ; l'écran ne s'éteint plus après un retour dans le jeu. `tests/rules.mjs play` et `end`.
 
 **La deuxième série de corrections du 2 janvier**
 - **Bibliothèque agrandie** : 6,6 m sur 7,5 m (`XQ`, `ZQ` dans `layout.py`), elle dépasse du reste de la maison à l'est et au sud. Deux bibliothèques et une statue en plus, de la place devant les tiroirs. Étape `bibliotheque` de `patch.py`.
@@ -132,6 +139,8 @@ Servir le jeu : `python3 -m http.server 8123 --bind 127.0.0.1 -d game`. Playwrig
 | `python3 tools/check_gaps.py` | aucune fente entre les murs |
 | `node tests/throw.mjs` | objets bien posés, lancer et casse des vases (`film` : photos) |
 | `python3 tests/ears.py` | Mamie entend la voix, pas le son du jeu |
+| `node tests/rules.mjs play` puis `end` | capture dans la voiture, pause, retour dans le jeu, images de fin |
+| `node tests/flicker.mjs 0 4` (puis 1, 2, 3) | rien ne clignote (un bloc au-dessus de 120 est suspect) |
 | `node tests/menu.mjs` | le menu ne tremble pas |
 | `node tests/stare.mjs` | elle fixe l'armoire sans tricher |
 | `node tests/power.mjs` | coupure de courant, pièges à désarmer |
