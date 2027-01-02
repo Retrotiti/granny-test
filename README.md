@@ -104,6 +104,6 @@ node tests/arm.mjs             # photos de sa main libre dans chaque situation
 - Corps et vêtements de Mamie : communauté MakeHuman (CC0), préparés par vrm-avatar-maker (MIT)
 - Sons : OpenGameArt (CC0), et sons fabriqués pour le jeu
 - Voix de Mamie : Kokoro-82M (Apache 2.0), corpus SIWIS (CC BY 4.0), modifiée
-- Musique : écrite pour le jeu, thème d'« Au clair de la lune » (domaine public), instruments FluidR3 GM (MIT)
+- Musique : écrite pour le jeu, air original, « La berceuse de Mamie » (`tools/theme.py`), instruments FluidR3 GM (MIT)
 - Moteur 3D : three.js (MIT)
 - Polices : IM Fell DW Pica et Alegreya Sans (SIL OFL 1.1)

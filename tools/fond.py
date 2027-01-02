@@ -1,5 +1,5 @@
 """The very light music that never stops under the house -> game/data/m_fond.mp3
-Made only with numpy (no instrument file): rubbed glass, two notes that grate, and a broken music box that remembers bits of "Au clair de la lune" in minor.
+Made only with numpy (no instrument file): rubbed glass, two notes that grate, and a broken music box that remembers bits of our own tune (theme.py).
 Everything is written on a circle of 56 seconds, so the loop has no seam. Nothing here may sound like a step or a breath: the player must not mistake it for Mamie.
 usage: python3 tools/fond.py"""
 from paths import ROOT
@@ -16,7 +16,7 @@ for m, g, p in ((45, .9, -.3), (52, .62, .35), (57, .5, 0)):
 for at, d, m, g, p in ((1, 9, 69, .8, -.5), (6, 8, 70, .62, .1), (16, 9, 76, .55, .5), (19.5, 8, 77, .48, .2), (28, 9, 74, .6, -.4), (33, 9, 68, .7, .4), (37, 7, 69, .55, -.1), (44, 10, 75, .5, -.5), (47, 9, 69, .7, .3), (52, 7, 81, .26, .6)):
     k = np.arange(int(d * SR)) / SR; vib = .0022 * np.sin(2 * np.pi * 4.3 * k + m) * np.clip(k / 3, 0, 1); ph = 2 * np.pi * 440 * 2 ** ((m - 69) / 12) * (k + np.cumsum(vib) / SR - .0009 * k * k / d); env = np.sin(np.pi * k / d) ** 2 * (1 + .12 * np.sin(2 * np.pi * 5.1 * k)); put((np.sin(ph) + .22 * np.sin(2.005 * ph) + .09 * np.sin(3.01 * ph) + .03 * np.sin(4.2 * ph)) * env, at, g * .15, p, mix)
 # 3. the music box: it starts the tune, slows down, forgets, and ends on a wrong note
-for at, m, g in ((10.5, 81, 1), (11.6, 81, .8), (12.8, 81, .85), (14.2, 83, .9), (29.5, 84, .9), (31.4, 83, .75), (40.5, 81, .9), (41.9, 84, .7), (43.5, 83, .75), (45.4, 83, .55), (48.1, 82, .8)):
+for at, m, g in ((10.5, 81, 1), (12.0, 88, .75), (12.9, 87, .85), (14.6, 84, .8), (29.5, 83, .9), (30.6, 84, .75), (40.5, 81, .9), (42.1, 89, .6), (43.3, 88, .7), (45.3, 87, .5), (48.1, 80, .8)):
     k = np.arange(int(3.2 * SR)) / SR; f = 440 * 2 ** ((m - 69 + rng.normal(-.06, .07)) / 12); x = sum(a * np.sin(2 * np.pi * f * h * k) * np.exp(-k / T) for h, a, T in ((1, 1, 1.0), (2.01, .30, .55), (3.93, .20, .22), (6.3, .10, .09))) * np.clip(k / .004, 0, 1); put(x, at, g * .085, .45 * np.sin(at), mix); put(x, at, g * .02, .45 * np.sin(at), dry)
 # 4. far away, air in an empty corridor
 F = np.fft.rfftfreq(N, 1 / SR); air = np.fft.irfft(np.fft.rfft(rng.standard_normal((N, 2)), axis=0) * np.exp(-((np.log2(np.maximum(F, 1) / 620)) ** 2) / .18)[:, None], N, axis=0); air /= np.abs(air).max(); mix += air * ((.5 + .5 * slow(3, .2)) * .07)[:, None]

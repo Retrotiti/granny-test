@@ -55,15 +55,6 @@ def line(tts, k, sp=0):
     st = STYLE[style(k)]; x = cut(tts.say(LINES[k], (1.02 if st is STYLE['cri'] else .86) + sp)); y = age(*parts(np.r_[np.zeros(1200), x, np.zeros(2400)]), st); y = y / np.abs(y).max() * .8
     return np.r_[intake(), y] if st[9] else y
 def steady(ap, a, b): i = np.arange(a, b); k = ap[a:b, 8:90].mean(1); return i[k <= np.quantile(k, .6)]                 # the frames where the voice is fullest
-TUNE = [(0, 1), (0, 1), (0, 1), (2, 1), (3, 2), (2, 2), (0, 1), (3, 1), (2, 1), (2, 1), (0, 4)]; MID = [(2, 1), (2, 1), (2, 1), (2, 1), (-4, 2), (-4, 2), (2, 1), (0, 1), (-1, 1), (-4, 1), (-5, 4)]
-def hum(tts, beat=.60, base=207.6):
-    """she sings "Au clair de la lune" to herself, in a minor key, la la la"""
-    f, sp, ap = parts(np.r_[np.zeros(1200), cut(tts.say('', .8, 'lˈa. lˈa. lˈa.')), np.zeros(2400)]); v = f > 0; ed = np.flatnonzero(np.diff(np.r_[0, v.astype(int), 0])); runs = [(a, b) for a, b in zip(ed[::2], ed[1::2]) if b - a > 24]; a, b = runs[0]; on = np.arange(a, a + 16); st_ = steady(ap, a + 20, b - 10); SP = []; AP = []; HZ = []; prev = None
-    for ph in (TUNE, TUNE, MID, TUNE):
-        for j, (s, d) in enumerate(ph):
-            k = int(beat * d * 1000 / FP * (1 + .05 * rng.standard_normal())); end = j in (5, 10); body = k - (34 if end else 0); walk = np.clip(np.round(np.cumsum(rng.choice([-1, 0, 1], body)) + len(st_) / 2), 0, len(st_) - 1).astype(int) if body > 16 else np.zeros(body, int); ix = np.r_[on, st_[walk]][:body]; e = np.ones(body); e[-14:] = np.linspace(1, .03 if end else .42, 14); e[:6] = np.linspace(.42, 1, 6); e *= np.interp(np.arange(body), [0, 25, body], [.8, 1, .62]) ** 1
-            hz = base * 2 ** (s / 12); g = np.full(body, hz); z = min(18, body); g[:z] = np.linspace((prev or hz * .94) * .35 + hz * .65, hz, z); g[-10:] *= np.linspace(1, .975, 10); prev = hz; SP += [sp[ix] * (e ** 2)[:, None], np.full((k - body, sp.shape[1]), 1e-13)]; AP += [ap[ix], np.ones((k - body, sp.shape[1]))]; HZ += [g, np.zeros(k - body)]
-    SP, AP, HZ = np.concatenate(SP), np.concatenate(AP), np.concatenate(HZ); q = np.where(HZ > 0, HZ, 200); return age(HZ, SP, AP, (200, 1, .024, .34, 1., 1.06, -1.5, .16, 0, 0), own=lambda t: q[:len(t)] if len(q) >= len(t) else np.r_[q, np.full(len(t) - len(q), 200)])
 def shriek(tts):
     """when she sees you"""
     f, sp, ap = parts(np.r_[np.zeros(1200), cut(tts.say('', .8, 'ˈa! ˈa!')), np.zeros(2400)]); v = f > 0; ed = np.flatnonzero(np.diff(np.r_[0, v.astype(int), 0])); a, b = max(zip(ed[::2], ed[1::2]), key=lambda r: r[1] - r[0]); st_ = steady(ap, a + 6, b - 6); n = 250; ix = st_[np.clip(np.round(np.cumsum(rng.choice([-1, 0, 1], n)) + len(st_) / 2), 0, len(st_) - 1).astype(int)]; e = np.interp(np.arange(n), [0, 8, 150, n - 1], [.15, 1, .9, .01])
@@ -76,10 +67,10 @@ class Ear:
         import difflib, re, unicodedata; nz = lambda t: ''.join(re.sub('[^a-z ]', '', unicodedata.normalize('NFD', t.lower().replace("'", ' ').replace('-', ' ')).encode('ascii', 'ignore').decode()).split())
         x = np.frombuffer(subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', S + f'out/{k}.wav', '-f', 'f32le', '-ar', '16000', '-'], capture_output=True).stdout, '<f4'); q = s.R.create_stream(); q.accept_waveform(16000, np.r_[np.zeros(6000), x, np.zeros(9000)].astype('f')); s.R.decode_stream(q); g = q.result.text; return difflib.SequenceMatcher(None, nz(LINES[k]), nz(g)).ratio(), g.strip()
 if __name__ == '__main__':
-    only = [a for a in sys.argv[1:] if a[0] != '-'] or [*LINES, 'hum', 'shriek']; tts = Kokoro(); ear = Ear() if '--check' in sys.argv else None; tot = []
+    only = [a for a in sys.argv[1:] if a[0] != '-'] or [*LINES, 'shriek']; tts = Kokoro(); ear = Ear() if '--check' in sys.argv else None; tot = []
     for k in only:
-        loud = -18 if k == 'hum' else -13 if k == 'shriek' or style(k) == 'cri' else -16
-        if k in ('hum', 'shriek'): write(k, (hum if k == 'hum' else shriek)(tts), loud); continue
+        loud = -13 if k == 'shriek' or style(k) == 'cri' else -16
+        if k == 'shriek': write(k, shriek(tts), loud); continue
         best = None
         for sp in (0, -.10, .08, -.18, -.05, .04) if ear else (0,):                       # several takes, the clearest one is kept
             y = line(tts, k, sp); write(k, y, loud)

@@ -32,12 +32,6 @@ bp=lambda x,a,b:sosfilt(butter(2,[a,b],'band',fs=SR,output='sos'),x); lp=lambda 
 def room(x,t=.5,m=.25): 
     n=int(SR*t); ir=rng.standard_normal(n)*np.exp(-np.arange(n)/SR*7/t); ir=lp(ir,3500); ir/=np.sqrt((ir**2).sum()); return np.r_[x,np.zeros(n)]+m*fftconvolve(np.r_[x,np.zeros(n)],ir)[:len(x)+n]
 def synth():
-    # hummed "Au clair de la lune", in minor, old wavering voice
-    mi={0:0,2:2,4:3,7:7,-5:-5,-3:-4,-1:-2}; seq=[(0,1),(0,1),(0,1),(2,1),(4,2),(2,2),(0,1),(4,1),(2,1),(2,1),(0,4)]; seq=seq+seq+[(2,1),(2,1),(2,1),(2,1),(-3,2),(-3,2),(2,1),(0,1),(-1,1),(-3,1),(-5,4)]+seq
-    beat=.56; f=[];a=[]
-    for s,d in seq: n=int(beat*d*SR); f.append(np.full(n,196*2**(mi[s]/12))); e=np.ones(n); k=int(.07*SR); e[:k]=np.linspace(.25,1,k); e[-k*2:]=np.linspace(1,.3,k*2); a.append(e)
-    f=np.concatenate(f);a=np.concatenate(a); n=len(f);t=np.arange(n)/SR; f=np.convolve(np.r_[np.full(4000,f[0]),f,np.full(4000,f[-1])],np.hanning(3600)/np.hanning(3600).sum(),'same')[4000:-4000]
-    dr=lp(rng.standard_normal(n),2.5); dr/=np.abs(dr).max(); f=f*(1+.011*np.sin(2*np.pi*5.4*t+.6*np.sin(t))+.022*dr); ph=2*np.pi*np.cumsum(f)/SR; x=sum(np.sin(ph*h)/h**1.35 for h in range(1,14)); x=bp(x,140,520)*1.3+.35*bp(x,800,1150)+.16*bp(x,2100,2700); br=bp(rng.standard_normal(n),900,3800)*.045; x=(x/np.abs(x).max()+br)*a*(1+.14*np.sin(2*np.pi*7.1*t)*np.abs(dr)); out('hum',room(x,1.1,.5),80,.8)
     # cane on wood
     for k,(f0,d) in enumerate(((150,.06),(132,.07),(165,.055)),1):
         t=np.arange(int(.35*SR))/SR; x=np.sin(2*np.pi*f0*t)*np.exp(-t/d)+.7*np.sin(2*np.pi*f0*2.7*t)*np.exp(-t/.03)+.4*np.sin(2*np.pi*f0*6.1*t)*np.exp(-t/.012)+.5*bp(rng.standard_normal(len(t)),700,3500)*np.exp(-t/.006); out(f'cane{k}',room(x,.4,.3))
@@ -73,5 +67,5 @@ if __name__=='__main__':
     synth(); house()
     for f in glob.glob(S+'voice/out/*.wav'):
         k=os.path.basename(f)[:-4]
-        if not k.endswith('_raw'): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f,'-b:a','80k',O+(k if k=='hum' else 'v_'+k)+'.mp3'],check=True)
+        if not k.endswith('_raw'): subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f,'-b:a','80k',O+'v_'+k+'.mp3'],check=True)
     print(len(os.listdir(O)),'files',sum(os.path.getsize(O+f) for f in os.listdir(O))//1000,'kB')

@@ -1,8 +1,9 @@
 """Composes and renders the music of the game -> game/data/m_*.mp3
 Everything is written here note by note and played by fluidsynth with the FluidR3 instruments (MIT licence).
-Leitmotiv: "Au clair de la lune" (traditional) in a minor key, the tune that Mamie hums in the house.
+Leitmotiv: "La berceuse de Mamie", our own tune (theme.py), the one that Mamie hums in the house.
 usage: python music.py [piece ...]"""
 from paths import ROOT, WORK
+from theme import TUNE, CHORDS
 import sys, os, subprocess, wave, numpy as np, mido
 from scipy.signal import butter, sosfilt, fftconvolve
 SR = 44100; SF = '/usr/share/sounds/sf2/FluidR3_GM.sf2'; TMP = WORK + 'music/'; os.makedirs(TMP, exist_ok=True); OUT = ROOT + 'game/data/'
@@ -47,36 +48,32 @@ def wow(x, depth=.0016, rate=.55, flut=.0004):                            # an o
 def hum(v, a=.06): return v * (1 + a * rng.standard_normal())
 def jit(a=.008): return a * rng.standard_normal()
 def swell(x, pts): t = np.arange(len(x)) / SR; return x * np.interp(t, [p[0] for p in pts], [db(p[1]) for p in pts])[:, None]
-# ---- the lullaby, in A minor (bar, beat, length in beats, note)
-TUNE = [(0, 0, 1, 'A4'), (0, 1, 1, 'A4'), (0, 2, 1, 'A4'), (1, 0, 1, 'B4'), (1, 1, 2, 'C5'), (2, 0, 2, 'B4'), (2, 2, 1, 'A4'), (3, 0, 1, 'C5'), (3, 1, 1, 'B4'), (3, 2, 1, 'B4'), (4, 0, 3, 'A4'),
-        (6, 0, 1, 'B4'), (6, 1, 1, 'B4'), (6, 2, 1, 'B4'), (7, 0, 1, 'B4'), (7, 1, 2, 'F4'), (8, 0, 2, 'F4'), (8, 2, 1, 'B4'), (9, 0, 1, 'A4'), (9, 1, 1, 'G#4'), (9, 2, 1, 'F4'), (10, 0, 3, 'E4')]
 def menu():
-    """Berceuse: a broken music box, then the cellar wakes up under it"""
-    b = 60 / 88; B = 3 * b; L = 32 * B; M = Mix(L, 9); big = hall(4.2, 3200, seed=2); far = hall(5.5, 1700, .05, 3)
-    box = []; acc = []
-    for rep, at in ((0, 0), (1, 13)):
+    """Berceuse: a broken music box alone, then the cellar wakes up under it, and the box ends alone"""
+    b = 60 / 88; B = 3 * b; L = 32 * B; M = Mix(L, 9); big = hall(4.2, 3200, seed=2); far = hall(5.5, 1700, .05, 3); box = []; acc = []
+    for rep in (0, 1):
         for bar, bt, d, p in TUNE:
-            t = (at + bar) * B + bt * b; late = .05 * (bt == 2) + jit(.012); k = n(p) + 12
-            if rep and (bar, bt) in ((2, 0), (8, 0)): k += 1                # wrong notes the second time
-            if rep and (bar, bt) == (9, 1): continue                       # a missing tooth
-            box.append((t + late, 2.5, k, hum(74 if bt else 86)))
-            if rep and bar % 3 == 1 and bt == 1: box.append((t + late + .06, 2, k + 12, hum(40)))
-    for bar, ch in enumerate(['A3 E4 C5', 'A3 E4 C5', 'E3 G#4 D5', 'E3 G#4 D5', 'A3 E4 C5', 'A3 E4 C5', 'D4 F4 A4', 'D4 F4 B4', 'G#3 F4 B4', 'D4 F4 B4', 'E3 G#4 D5', 'E3 B4 D5', None] * 2):
-        if ch is None: continue
-        q = ch.split(); t = bar * B; acc.append((t + jit(), 1.6, n(q[0]) + 12, hum(52))); acc += [(t + b * i + .03 + jit(), 1.1, n(q[i]) + 12, hum(36)) for i in (1, 2)]
-    tail = [(26 * B, 3, n('E6'), 60), (27 * B + .1, 3, n('F6'), 48), (28.5 * B, 3, n('E6'), 40), (30 * B, 4, n('Bb5'), 34)]
-    x = wow(play(10, box + tail, 'box', gain=.7)); M.add(hp(lp(x, 6500), 180), 0, -.12, big, .42); M.add(hp(lp(wow(play(10, acc, 'acc', gain=.6), .002, .4), 4200), 200), 1, .18, big, .5)
+            t = (rep * 16 + bar) * B + bt * b; slow = .018 * max(0, bar - 12) * (rep + .4) * bt; late = .05 * (bt == 2) + slow + jit(.012); k = n(p) + 12
+            if rep and (bar, bt) in ((5, 0), (13, 0)): k += 1              # wrong notes the second time
+            if rep and (bar, bt) in ((9, 2), (14, 1)): continue            # missing teeth
+            box.append((t + late, 2.6, k, hum(88 if not bt else 72)))
+            if d >= 2 and not rep and bar % 4 == 0: box.append((t + late + b, 2, k - 12, hum(40)))
+            if rep and d >= 2: box.append((t + late + .06, 2, k + 12, hum(38)))
+        for bar, ch in enumerate(CHORDS):
+            if rep and bar >= 12: continue
+            q = ch.split(); t = (rep * 16 + bar) * B; acc.append((t + jit(), 1.6, n(q[0]) + 12, hum(50))); acc += [(t + b * i + .03 + jit(), 1.1, n(q[i]) + 12, hum(35)) for i in (1, 2)]
+    x = wow(play(10, box, 'box', gain=.7)); M.add(hp(lp(x, 6500), 180), 0, -.12, big, .42); M.add(hp(lp(wow(play(10, acc, 'acc', gain=.6), .002, .4), 4200), 200), 1, .18, big, .5)
     # below: double basses, cellos, a choir far away
-    low = [(8 * B, 5.2 * B, n('A1'), 62), (13 * B, 2 * B, n('A1'), 66), (15 * B, 2 * B, n('G#1'), 66), (17 * B, 2 * B, n('A1'), 68), (19 * B, 3 * B, n('F1'), 72), (22 * B, 2 * B, n('D2'), 72), (24 * B, 2.2 * B, n('E1'), 76), (26 * B, 5.4 * B, n('Bb1'), 70)]
-    M.add(swell(lp(play(43, low, 'bass', gain=.9), 900), [(0, -8), (13 * B, -3), (26 * B, 0), (31.5 * B, -6)]), -5, 0, big, .3)
-    cel = [(13 * B, 2 * B, n('E3'), 50), (13 * B, 2 * B, n('C3'), 50), (15 * B, 2 * B, n('D3'), 52), (15 * B, 2 * B, n('B2'), 52), (17 * B, 2 * B, n('E3'), 54), (17 * B, 2 * B, n('C3'), 54), (19 * B, 3 * B, n('D3'), 58), (19 * B, 3 * B, n('B2'), 58), (22 * B, 2 * B, n('F3'), 60), (22 * B, 2 * B, n('G#2'), 60), (24 * B, 2.2 * B, n('E3'), 64), (24 * B, 2.2 * B, n('D3'), 64)]
+    bass = [(8, 1, 'C2'), (9, 1, 'D2'), (10, 2, 'Bb1'), (12, 2, 'A1'), (14, 1, 'D2'), (15, 1, 'E2'), (16, 2, 'A1'), (18, 1, 'A1'), (19, 1, 'G#1'), (20, 1, 'F1'), (21, 1, 'C2'), (22, 1, 'E1'), (23, 1, 'A1'), (24, 1, 'C2'), (25, 1, 'D2'), (26, 2, 'Bb1'), (28, 3.6, 'Bb1')]
+    M.add(swell(lp(play(43, [(a * B, d * B * 1.06, n(p), 60 + a // 2) for a, d, p in bass], 'bass', gain=.9), 900), [(0, -60), (8 * B, -14), (12 * B, -6), (20 * B, -2), (27.9 * B, 1), (31.8 * B, -14)]), -5, 0, big, .3)
+    cel = [(a * B, d * B * 1.02, n(p), v) for a, d, ps, v in ((16, 1, 'E3 C3', 48), (17, 1, 'Eb3 C3', 50), (18, 1, 'E3 A2', 50), (19, 1, 'D3 B2', 52), (20, 1, 'F3 D3', 54), (21, 1, 'E3 C3', 54), (22, 1, 'D3 G#2', 56), (23, 1, 'E3 C3', 56), (24, 1, 'Eb3 G2', 60), (25, 1, 'F3 A2', 62), (26, 1, 'F3 D3', 66), (27, 1, 'E3 D3', 68)) for p in ps.split()]
     M.add(lp(play(48, cel, 'cel', gain=.7), 2400), -3, .1, big, .5)
-    cho = [(17 * B, 2.1 * B, n('A3'), 58), (17 * B, 2.1 * B, n('E4'), 50), (19 * B, 3 * B, n('B3'), 60), (19 * B, 3 * B, n('F4'), 54), (22 * B, 2 * B, n('D4'), 64), (22 * B, 2 * B, n('G#4'), 58), (24 * B, 2.3 * B, n('E4'), 70), (24 * B, 2.3 * B, n('F4'), 62), (26 * B, 5 * B, n('Bb3'), 50), (26 * B, 5 * B, n('E4'), 44)]
+    cho = [(a * B, d * B, n(p), v) for a, d, ps, v in ((20, 2, 'A3 F4', 54), (22, 2, 'B3 E4', 56), (24, 2, 'C4 G4', 62), (26, 2, 'Bb3 F4 E4', 68), (28, 4, 'Bb3 E4', 48)) for p in ps.split()]
     M.add(lp(play(52, cho, 'cho', gain=.7), 2600), -3, 0, far, .9)
-    trm = [(21 * B, 5.1 * B, n('E5'), 44), (22 * B, 4.1 * B, n('F5'), 46), (23 * B, 3.1 * B, n('B5'), 48), (24 * B, 2.1 * B, n('C6'), 52)]
-    M.add(swell(play(44, trm, 'trm', gain=.7), [(0, -60), (21 * B, -24), (25.9 * B, 0), (26.1 * B, 0)]), -7, .15, big, .5)
-    M.add(play(47, [(25 * B + i * .065, .3, n('E2'), 24 + i * 2.1) for i in range(int(B / .065))] + [(26 * B, 3, n('Bb1'), 112)], 'timp', gain=.9), -6, 0, big, .4)
-    M.add(play(14, [(0, 6, n('A2'), 42), (13 * B, 6, n('A2'), 46), (26 * B, 7, n('E3'), 70)], 'bell', gain=.8), -9, -.2, far, .9)
+    trm = [(24 * B, 4.05 * B, n('Eb5'), 44), (25 * B, 3.05 * B, n('E5'), 46), (26 * B, 2.05 * B, n('Bb5'), 48), (27 * B, 1.05 * B, n('B5'), 52)]
+    M.add(swell(play(44, trm, 'trm', gain=.7), [(0, -60), (24 * B, -24), (27.9 * B, 0), (28.1 * B, 0)]), -7, .15, big, .5)
+    M.add(play(47, [(27 * B + i * .065, .3, n('E2'), 24 + i * 2.1) for i in range(int(B / .065))] + [(28 * B, 3, n('Bb1'), 112)], 'timp', gain=.9), -6, 0, big, .4)
+    M.add(play(14, [(0, 6, n('A2'), 42), (16 * B, 6, n('A2'), 46), (28 * B, 7, n('E3'), 70)], 'bell', gain=.8), -9, -.2, far, .9)
     k = int((L + 2) * SR); cr = np.zeros((k, 2)); pos = rng.integers(0, k - 400, 260)                          # dust on the record
     for p in pos: cr[p:p + 60] += np.exp(-np.arange(60) / rng.uniform(4, 16))[:, None] * rng.uniform(.1, 1) * rng.choice([-1, 1]) * np.array([1, rng.uniform(.5, 1)])
     M.add(hp(cr, 900), -33); M.add(bp(rng.standard_normal((k, 2)), 500, 3800), -56); M.loop('menu', .84, 128, 2.2, .62)
@@ -90,7 +87,7 @@ def amb1():
     M.loop('amb1', .8, 80, 1.6, .6)
 def amb2():
     """Le grenier: pieces of the lullaby, lost behind a wall"""
-    L = 46; M = Mix(L, 9); big = hall(5.8, 1800, .06, 7); b = .78; fr = [(2, [('A5', 0), ('A5', 1), ('A5', 2), ('B5', 3), ('C6', 4)]), (13, [('B5', 0), ('A5', 2), ('C6', 3), ('B5', 4), ('B5', 5.2)]), (24.5, [('A5', 0), ('A5', 1.1), ('A5', 2.3), ('Bb5', 3.8)]), (35, [('E5', 0), ('F5', 1.4), ('E5', 3.2)])]
+    L = 46; M = Mix(L, 9); big = hall(5.8, 1800, .06, 7); b = .78; fr = [(2, [('A5', 0), ('E6', 2), ('Eb6', 3), ('C6', 5)]), (13, [('B5', 0), ('C6', 1), ('A5', 2.1), ('G#5', 3.2)]), (24.5, [('C6', 0), ('D6', 1.1), ('Eb6', 2.3), ('D6', 3.6), ('A5', 5.8)]), (35, [('A5', 0), ('E6', 2.2), ('E6', 3.6)])]
     M.add(lp(wow(play(10, [(t + o * b + jit(.03), 3, n(p), hum(60, .15)) for t, q in fr for p, o in q], 'a2m', gain=.8), .004, .3), 2300), 4, .35, big, 1.)
     M.add(swell(lp(play(43, [(0, 24, n('A1'), 58), (23, 23.5, n('G#1'), 60)], 'a2b', gain=.9), 420), [(0, -5), (12, 0), (23, -5), (35, 0), (46, -5)]), -8, 0, big, .4)
     M.add(swell(lp(play(49, [(8, 12, n('E3'), 40), (10, 10, n('F3'), 40), (29, 14, n('E3'), 40), (31, 12, n('Bb3'), 38)], 'a2s', gain=.7), 1500), [(0, -14), (15, 0), (20, -14), (37, 0), (44, -14)]), 0, -.3, big, .8)
@@ -114,7 +111,7 @@ def search():
     b = 60 / 72; L = 24 * b; M = Mix(L, 6); big = hall(3.8, 2600, seed=14); M.add(play(45, [(i * b + jit(.008), .5, n(p), 80 if i % 2 == 0 else 58) for i, p in enumerate(('A1', 'C2', 'B1', 'Eb2', 'A1', 'C2', 'F2', 'E2') * 3)], 's1', gain=.95), 4, -.1, big, .45)
     M.add(lp(play(43, [(0, 8.1 * b, n('A1'), 62), (8 * b, 8.1 * b, n('G#1'), 62), (16 * b, 8.1 * b, n('A1'), 66)], 's2', gain=.9), 500), -8, 0, big, .3)
     M.add(swell(play(44, [(4 * b, 4 * b, n('E5'), 40), (5 * b, 3 * b, n('F5'), 40), (12 * b, 4 * b, n('D5'), 42), (13 * b, 3 * b, n('G#5'), 42), (20 * b, 4 * b, n('E5'), 44), (21 * b, 3 * b, n('Bb5'), 44)], 's3', gain=.7), [(0, -20), (4 * b, -20), (7 * b, 0), (8 * b, -20), (12 * b, -20), (15 * b, 0), (16 * b, -20), (20 * b, -20), (23.5 * b, 0), (24 * b, -6)]), 0, .3, big, .6)
-    M.add(lp(wow(play(10, [(1.5 * b, 2, n('A5'), 50), (2.5 * b, 2, n('A5'), 46), (3.5 * b, 2, n('A5'), 46), (17.5 * b, 2, n('B5'), 46), (18.5 * b, 2, n('C6'), 50), (19.5 * b, 2, n('Bb5'), 46)], 's4', gain=.8), .004, .5), 2600), 0, -.3, big, .9); M.loop('search', .84, 96, 1.7)
+    M.add(lp(wow(play(10, [(1.5 * b, 2, n('A5'), 50), (2.5 * b, 2, n('E6'), 44), (3.5 * b, 2, n('Eb6'), 46), (17.5 * b, 2, n('B5'), 46), (18.5 * b, 2, n('C6'), 50), (19.5 * b, 2, n('G#5'), 46)], 's4', gain=.8), .004, .5), 2600), 0, -.3, big, .9); M.loop('search', .84, 96, 1.7)
 BEAT = 60 / 156
 def chase():
     """She is behind you. 156 beats a minute, 16 bars. The brass plays the lullaby."""
@@ -128,7 +125,7 @@ def chase():
     hits = [(k * B + o * b, .22, p, v) for k in range(16) for o, v in ((0, 120), (1.5, 104), (3, 110)) for p in (n('A1'),)]; M.add(play(116, hits, 'c3', gain=1.), -1, 0, big, .28)
     M.add(play(47, [(k * B + o * b, .3, n(rt[k] + '2'), v) for k in range(16) for o, v in ((0, 118), (2.5, 88), (3.5, 100))], 'c4', gain=.9), -1, .1, big, .25)
     st = [(k * B + o * b, .28, n(p), 118) for k in range(0, 16, 2) for o, ch in ((0, ('A3', 'Bb3', 'E4')), (5.5, ('G#3', 'A3', 'Eb4'))) for p in ch]; M.add(play(61, st, 'c5', gain=.8), 0, -.25, big, .35)
-    tune = [(0, 'A2', 1), (1, 'A2', 1), (2, 'A2', 1), (3, 'B2', 1), (4, 'C3', 2), (6, 'B2', 2), (8, 'A2', 1), (9, 'C3', 1), (10, 'B2', 1), (11, 'B2', 1), (12, 'A2', 3.6)]; tb = [(8 * B + t * b * 2, d * b * 1.85, n(p) + q, 112) for t, p, d in tune for q in (0, 12)]; M.add(play(57, tb, 'c6', gain=.85), 2, .15, big, .35)
+    tune = [(0, 'A2', 2), (2, 'E3', 1), (3, 'Eb3', 1), (4, 'D3', 2), (6, 'F3', 1), (7, 'Bb2', 1), (8, 'C3', 2), (10, 'Eb3', 1), (11, 'C3', 1), (12, 'B2', 1), (13, 'C3', 1), (14, 'A2', 1), (15, 'G#2', .9)]; tb = [(8 * B + t * b * 2, d * b * 1.85, n(p) + q, 112) for t, p, d in tune for q in (0, 12)]; M.add(play(57, tb, 'c6', gain=.85), 2, .15, big, .35)
     for at in (3.5, 7.5, 11.5, 15.5): M.add(swell(play(44, [(0, 2 * b, n('B5') + q, 110) for q in (0, 1, 6)], 'c7', [(i * .02, 7 * (i / 38) ** 2) for i in range(39)], gain=.8), [(0, -14), (2 * b, 0)]), -5, .2, big, .4, at * B)
     M.add(play(0, [(k * 4 * B, 2.5, n(p), 118) for k in range(4) for p in ('A1', 'Bb1', 'E1')], 'c8', gain=.9), -2, 0, big, .3)
     t = np.arange(int((L + .1) * SR)) / SR; sub = np.zeros(len(t))
