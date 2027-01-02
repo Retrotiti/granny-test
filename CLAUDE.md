@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 1er janvier 2027, après avoir agrandi Mamie. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 1er janvier 2027, après avoir enlevé la canne de Mamie. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -34,6 +34,7 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 **Refusé**
 - La pièce de la grande araignée et la troisième sortie.
 - Retenir sa respiration dans l'armoire.
+- La canne de Mamie (enlevée à sa demande).
 
 ## 4. Ce qui est fait
 
@@ -68,7 +69,9 @@ Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du 
 
 `tests/power.mjs` vérifie les deux et fait les photos (`work/pw-*.png`).
 
-**La taille de Mamie** : elle faisait 1,39 m, plus petite que le joueur (yeux à 1,52 m). `TALL` = 1,28 dans `ai.js` l'agrandit : environ 1,78 m calme, 1,90 m en poursuite (elle reste voûtée, les portes font 2,06 m). Ses pas, sa lanterne, sa canne et l'image de la capture suivent. **Ce qu'elle voit et entend n'a pas changé.** Devant l'armoire, elle se baisse pour regarder par la fente. `tests/tall.mjs 1 1.28` compare deux tailles.
+**La taille de Mamie** : elle faisait 1,39 m, plus petite que le joueur (yeux à 1,52 m). `TALL` = 1,28 dans `ai.js` l'agrandit : environ 1,78 m calme, 1,90 m en poursuite (elle reste voûtée, les portes font 2,06 m). Ses pas, sa lanterne et l'image de la capture suivent. **Ce qu'elle voit et entend n'a pas changé.** Devant l'armoire, elle se baisse pour regarder par la fente. `tests/tall.mjs 1 1.28` compare deux tailles.
+
+**Plus de canne** : la main droite pend et balance quand elle marche, se tend vers le joueur en poursuite, s'approche de la porte quand elle fixe l'armoire (`H` dans `granny.js`). Le « toc » qui la faisait entendre est devenu un pas lourd, à peu près aussi fort (événement `heavy`). `tests/arm.mjs` fait les photos. Le dessin et les sons de la canne sont encore dans les données, inutilisés.
 
 ### À reprendre plus tard : jouer sur la télé
 

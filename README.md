@@ -81,6 +81,7 @@ node tests/stare.mjs           # elle fixe la fente d'une armoire, exactement pa
 node tests/starepic.mjs h2 h5  # photos de ce regard et des boutons
 node tests/power.mjs           # coupure de courant par l'orage, pièges à désarmer, avec photos
 node tests/tall.mjs 1 1.28     # taille de Mamie à côté du joueur, avec photos
+node tests/arm.mjs             # photos de sa main libre dans chaque situation
 ```
 
 ## Crédits
