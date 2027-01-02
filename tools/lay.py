@@ -40,7 +40,7 @@ def solve(s):
         if C.doorway(v, lo, hi): continue
         if any((lo < b).all() and (hi > a_).all() for a_, b in SW): continue
         if C.through(v, few, lo[1]+.004) or C.through(v, E, lo[1]+.004): continue
-        if seen(np.array([c[0], hi[1]+.01, c[2]]), rect) < 3: continue
+        if max(seen(np.array([c[0], y_, c[2]]), rect) for y_ in (hi[1]+.01, (lo[1]+hi[1])/2)) < 3: continue   # its top, or its middle when it stands under a shelf
         return s['spot'], s['k'], [round(float(k), 4) for k in (p[0], y, p[2], (s['yaw']+a+np.pi) % (2*np.pi)-np.pi)], d
     return s['spot'], s['k'], None, 0
 if __name__ == '__main__':

@@ -2,11 +2,12 @@
 Own axes: middle of the car on the floor, front towards -z, driver on the left (-x). car(dyn) fills the same D as the other movable parts of house.py."""
 import numpy as np
 from geo import *
+from objets import cables
 AT=(6.75,8.775)                       # where it stands in the garage (x,z)
 WF,WR,RT,RA=-1.28,1.30,.315,.385      # wheels: front, rear, radius of the tyre and of the arch
 DOOR=(-.62,.36); HOOD=(-1.94,-.80); HX=.56; CAB=(-.78,1.27); BATT=(-.34,.60,-1.52); FUEL=(.62,1.84)
 # paint and others: same pictures as materials of the house, other colours. name: (model, tint, roughness, metal)
-MATS={'carro':('enamel',(.075,.165,.185),.50,None),'pneu':('bottle',(.05,.05,.052),3.2,None),'chrome':('steel',(1.5,1.5,1.45),.42,0.),'cuir':('cloth',(.26,.12,.065),.75,None),'phare':('enamel',(.85,.82,.70),.3,None),'feu':('enamel',(.75,.05,.03),.4,None),'noir':('bottle',(.16,.16,.165),2.6,None)}
+MATS={'carro':('enamel',(.075,.165,.185),.50,None),'pneu':('bottle',(.05,.05,.052),3.2,None),'chrome':('steel',(1.5,1.5,1.45),.42,0.),'cuir':('cloth',(.26,.12,.065),.75,None),'phare':('enamel',(.85,.82,.70),.3,None),'feu':('enamel',(.75,.05,.03),.4,None),'noir':('bottle',(.16,.16,.165),2.6,None),'rouge':('bottle',(.36,.026,.018),2.4,None)}
 def W(z): s=np.clip((np.abs(z)-1.80)/.32,0,1); return .815-.20*s**2.6-.012*(z/2.1)**2
 def BELT(z): return .905-.085*np.clip((-.78-z)/1.34,0,1)**1.5-.10*np.clip((z-1.25)/.87,0,1)**1.6
 def low(z):
@@ -75,8 +76,7 @@ def car(dyn):
     for k in range(4): tube(g('pneu'),[(-.13,.52,-1.58+k*.15),(-.19,.60,-1.56+k*.13),(-.17,.72,-1.45+k*.07),(-.05,.72,-1.40+k*.03)],.007,5)
     lathe(g('phare'),(.42,.56,-1.55),[(.0,0),(.07,0),(.075,.10),(.06,.13),(.03,.135),(.03,.155),(0,.155)],12); x,y,z=BATT   # the empty tray, its two cables waiting
     box(m,(x-.16,y-.03,z-.115),(x+.16,y-.008,z+.115),.4,.004); [box(m,(x-.16,y-.02,z+c),(x+.16,y+.025,z+c+.008),.4,.002) for c in(-.115,.107)]; box(m,(x-.05,.28,z-.05),(x+.05,y-.02,z+.05),.4,.004)
-    tube(g('feu'),[(x+.15,y+.16,z+.26),(x+.10,y+.25,z+.18),(x+.085,y+.235,z+.02)],.011,7); tube(g('pneu'),[(x-.14,y+.12,z+.28),(x-.10,y+.25,z+.18),(x-.085,y+.235,z+.02)],.011,7)
-    for s,m_ in((1,'feu'),(-1,'pneu')): box(g(m_),(x+s*.085-.016,y+.222,z-.045),(x+s*.085+.016,y+.246,z+.02),.3,.004)
+    cables(dyn,BATT)
     # roof and its posts
     U=np.linspace(-1,1,15); V_=np.linspace(-1,1,15); R_=lambda u,v:(u*(.615-.03*v*v),1.352+.085*(1-abs(u)**3.2)*(1-.55*abs(v)**3),.30+v*.62); grid(C,[[R_(u,v) for u in U] for v in V_]); grid(g('phare'),[[(u*.60,1.345+.05*(1-u**4)*(1-v**4),.30+v*.60) for u in U[::2]] for v in V_[::2]],flip=True)
     e=[R_(u,-1) for u in U]+[R_(1,v) for v in V_[1:]]+[R_(u,1) for u in U[::-1][1:]]+[R_(-1,v) for v in V_[::-1][1:]]; tube(g('chrome'),e,.013,6,cap=False)

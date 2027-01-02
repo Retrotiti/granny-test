@@ -181,7 +181,7 @@ export class Engine {
   render() {
     const r = this.r, G = this.G; r.info.reset(); this.scene.updateMatrixWorld(); const L = this.casters(); r.setClearColor(0xffffff, 1);
     if (this.useLan) this.lantern(L); else this.lanOn = false; this.lamps(L); if (G.uSunC.value.z > .002) this.sun(L); if (this.useTorch) this.torch(L);
-    this.pack(); r.setClearColor(0x000000, 1); r.setRenderTarget(this.main); r.render(this.scene, this.cam);
+    this.pack(); r.setClearColor(0x000000, 1); if (this.extra) this.extra(); r.setRenderTarget(this.main); r.render(this.scene, this.cam);
     // glow
     let src = this.main.texture, w = this.W, h = this.H; this.downM.uniforms.th.value = .55; for (const c of this.chain) { this.downM.uniforms.t.value = src; this.downM.uniforms.px.value.set(1 / w, 1 / h); this.pass(this.downM, c); this.downM.uniforms.th.value = 0; src = c.texture; w = c.width; h = c.height; }
     for (let i = 3; i >= 0; i--) { this.upM.uniforms.t.value = src; this.upM.uniforms.t2.value = this.chain[i].texture; this.upM.uniforms.px.value.set(1 / this.chain[i + 1].width, 1 / this.chain[i + 1].height); this.pass(this.upM, this.ups[i]); src = this.ups[i].texture; }

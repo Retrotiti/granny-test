@@ -215,4 +215,14 @@ def poele():   # the stove of the workshop: its rings touch each other, and the 
 def portes_cuisine():   # the white cupboard and the sink opened one through the other
     for m in W['plan']['mv']:
         if m['z']==5 and m['name']=='placard' and(abs(m['piv'][0]-7.4894)<.01 or abs(m['piv'][0]-7.58)<.01): m['amt']=88.*np.sign(m['amt']); print('  door',m['piv'],m['amt'])
+@step
+def batterie():   # a real battery (its posts on the side of the cables), its clamps, the spanner, the cells of the torch; the cables are no longer part of the car
+    import objets; D={}
+    for n,(m,t,rf,me) in CAR.MATS.items(): W['mats']['@'+n]=dict(W['mats']['@'+m],tint=list(t),rf=rf,metal=me)
+    def dyn(n): D[n]={}; return lambda m:D[n].setdefault(m,Buf())
+    CAR.car(dyn); objets.objets(dyn)
+    for n,ms in D.items():
+        W['dyn'][n]=[]
+        for m,b in ms.items(): p,nn,u,l,i=b.get(); W['dyn'][n].append(H.put(dict(m='@'+m),p,nn,u,i))
+    print('  ',{n:sum(d['ni']//3 for d in W['dyn'][n]) for n in D})
 H.save()

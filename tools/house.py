@@ -332,8 +332,7 @@ g=dyn('gdoor'); q=GDOOR['w']/2-.01; box(g('gdoor'),(-q,0,-.03),(q,GDOOR['h']-.01
 def key(n,m,s=1):
     g=dyn(n); th=np.linspace(0,2*np.pi,15); tube(g(m),[(0,.030*np.cos(a)*s+.062*s,.024*np.sin(a)*s) for a in th],.0050*s,7,cap=False); tube(g(m),[(0,.034*s,0),(0,-.060*s,0)],.0052*s,8); box(g(m),(-.002*s,-.060*s,0),(.002*s,-.036*s,.024*s),.2,.0008); box(g(m),(-.002*s,-.030*s,0),(.002*s,-.022*s,.016*s),.2,.0008)
 key('key','brass',1.35); key('carkey','steel',1.1); g=D['carkey']; box(g.setdefault('velvet',Buf()),(-.006,.02,-.02),(.006,.09,.02),.2,.005)
-g=dyn('battery'); box(g('steel'),(-.13,0,-.085),(.13,.17,.085),.3,.008); box(g('trim'),(-.132,.17,-.087),(.132,.192,.087),.3,.006); 
-for s,m in((-1,'brass'),(1,'steel')): lathe(g(m),(s*.085,.192,-.04),[(.014,0),(.013,.022),(0,.022)],12)
+import objets; objets.objets(dyn)
 g=dyn('trap'); th=np.linspace(0,np.pi,13)
 for s in(-1,1):
     tube(g('metal'),[(.17*np.cos(a),.018,s*.17*np.sin(a)) for a in th],.009,6)
