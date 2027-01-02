@@ -143,9 +143,9 @@ export const UP_F = /* glsl */`precision highp float; uniform sampler2D t, t2; u
 export const FINAL_F = /* glsl */`precision highp float; uniform sampler2D t, tb; uniform float uTime, uExp, uFear, uGrain, uBlack, uBlur, uRed, uHide; uniform vec3 uHideK; uniform vec2 uRes; in vec2 vUv; layout(location=0) out vec4 o;
 float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 aces(vec3 x){ const mat3 a=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777), b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); vec3 v=a*x; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return clamp(b*v,0.,1.); }
-void main(){ vec2 c=vUv-.5; float r2=dot(c,c); float ca=(.0014+.006*uFear)*r2*4.; vec3 k=vec3(texture(t,vUv-c*ca).r,texture(t,vUv).g,texture(t,vUv+c*ca).b); if(uBlur>.01){ vec3 s=vec3(0.); for(int i=0;i<12;i++){ float a=float(i)*2.4,q=sqrt(float(i)/12.)*uBlur*.03; s+=texture(t,vUv+vec2(cos(a),sin(a)*1.8)*q).rgb; } k=mix(k,s/12.,min(1.,uBlur*2.)); }
-  k+=texture(tb,vUv).rgb*.10; k*=uExp; k=aces(k); k=pow(k,vec3(1./2.2)); float lum=dot(k,vec3(.3,.59,.11)); k=mix(vec3(lum),k,.94-.3*uFear); k*=mix(vec3(1.),vec3(1.06,.94,.92),uFear*.7); 
-  float vg=smoothstep(.92,.18,length(c*vec2(1.12,1.))*(1.15+.45*uFear)); k*=mix(.30,1.,vg); 
+void main(){ vec2 c=vUv-.5; float r2=dot(c,c); float ca=.0035*uFear*r2*4.; vec3 k=vec3(texture(t,vUv-c*ca).r,texture(t,vUv).g,texture(t,vUv+c*ca).b); if(uBlur>.01){ vec3 s=vec3(0.); for(int i=0;i<12;i++){ float a=float(i)*2.4,q=sqrt(float(i)/12.)*uBlur*.03; s+=texture(t,vUv+vec2(cos(a),sin(a)*1.8)*q).rgb; } k=mix(k,s/12.,min(1.,uBlur*2.)); }
+  k+=texture(tb,vUv).rgb*.10; k*=uExp; k=aces(k); k=pow(k,vec3(1./2.2)); float lum=dot(k,vec3(.3,.59,.11)); k=mix(vec3(lum),k,1.-.22*uFear); k*=mix(vec3(1.),vec3(1.06,.94,.92),uFear*.7); 
+  float vg=smoothstep(.92,.18,length(c*vec2(1.12,1.))*(1.02+.35*uFear)); k*=mix(.74-.24*uFear,1.,vg); 
   // what is in front of the eyes in a hiding place. uHideK: kind, how far the head is turned, width of the picture
   if(uHide>0.){ float a; vec3 m=vec3(.030,.021,.015), lb=min(texture(tb,vUv).rgb,vec3(.22)); vec2 p=vec2(c.x*uHideK.z,c.y); float n=h(floor(vec2(p.x*90.,p.y*7.+h(vec2(floor(p.x*90.),3.))*5.)));
     if(uHideK.x<.5) a=smoothstep(.0,.07,vUv.y)*smoothstep(1.,.93,vUv.y);

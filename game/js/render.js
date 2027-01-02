@@ -51,7 +51,7 @@ export class Engine {
     this.fsS = new T.Scene(); this.fsM = new T.Mesh(tri); this.fsM.frustumCulled = false; this.fsS.add(this.fsM); this.fsC = new T.Camera();
     const fm = (f, u) => new T.ShaderMaterial({ glslVersion: T.GLSL3, vertexShader: SH.FS_V, fragmentShader: f, uniforms: u, depthTest: false, depthWrite: false });
     this.downM = fm(SH.DOWN_F, { t: { value: null }, px: { value: new T.Vector2() }, th: { value: 0 } }); this.upM = fm(SH.UP_F, { t: { value: null }, t2: { value: null }, px: { value: new T.Vector2() } });
-    this.P = { t: { value: null }, tb: { value: null }, uTime: this.G.uTime, uExp: { value: 1 }, uFear: { value: 0 }, uGrain: { value: .055 }, uBlack: { value: 0 }, uBlur: { value: 0 }, uRed: { value: 0 }, uHide: { value: 0 }, uHideK: { value: new T.Vector3() }, uRes: { value: new T.Vector2() } };
+    this.P = { t: { value: null }, tb: { value: null }, uTime: this.G.uTime, uExp: { value: 1 }, uFear: { value: 0 }, uGrain: { value: .012 }, uBlack: { value: 0 }, uBlur: { value: 0 }, uRed: { value: 0 }, uHide: { value: 0 }, uHideK: { value: new T.Vector3() }, uRes: { value: new T.Vector2() } };
     this.finM = fm(SH.FINAL_F, this.P); this.scale = 1; this.dyn = []; this.stat = []; this.castM = []; this.useLan = false; this.useTorch = false;
   }
   resize() {
@@ -132,9 +132,9 @@ export class Engine {
   // movable object made of a named part
   make(name, opt = {}) {
     const g = new T.Group(); const zu = { value: opt.zone ?? 0 }, hi = { value: 0 }, gl = { value: 0 }, wall = { value: new T.Vector4(-1, 0, 0, 0) }, side = { value: [0, 0] }; if (opt.wall) { wall.value.set(opt.wall[0], opt.wall[1], 0, 0); side.value = opt.side; } g.uz = zu; g.uhi = hi; g.ugl = gl; g.glow = [];
-    for (const d of this.W_.dyn[name]) { const M = this.W_.mats[d.m]; let m; if (M.k === 'glass') continue;
-      if (M.k === 'bulb' || M.k === 'flame') { m = this.mat(SH.DYN_V, SH.GLOW_F, { ...this.GS, uZoneD: zu, uKind: { value: 2 }, uCol: { value: new T.Vector3(6, 2.6, .7) } }); g.glow.push(m); } else m = this.mat(SH.DYN_V, SH.DYN_F(''), this.uni(d.m, { uZoneD: zu, uHi: hi, uWall: wall, uSide: side, uSkin: { value: 0 }, uGl: gl }), { side: T.DoubleSide });
-      const o = new T.Mesh(this.gcache(name, d), m); if (opt.cast !== false) o.layers.enable(2); g.add(o); }
+    for (const d of this.W_.dyn[name]) { const M = this.W_.mats[d.m]; let m; if (M.k === 'glass' && !opt.glass) continue;
+      if (M.k === 'bulb' || M.k === 'flame') { m = this.mat(SH.DYN_V, SH.GLOW_F, { ...this.GS, uZoneD: zu, uKind: { value: 2 }, uCol: { value: new T.Vector3(6, 2.6, .7) } }); g.glow.push(m); } else if (M.k === 'glass') m = this.mat(SH.DYN_V, SH.GLASS_F, { ...this.GS, uZoneD: zu }, { transparent: true, depthWrite: false, side: T.DoubleSide }); else m = this.mat(SH.DYN_V, SH.DYN_F(''), this.uni(d.m, { uZoneD: zu, uHi: hi, uWall: wall, uSide: side, uSkin: { value: 0 }, uGl: gl }), { side: T.DoubleSide });
+      const o = new T.Mesh(this.gcache(name, d), m); o.mname = d.m; if (opt.cast !== false && M.k !== 'glass') o.layers.enable(2); g.add(o); }
     this.scene.add(g); return g;
   }
   gcache(n, d) { this._gc ??= new Map(); const k = n + d.m; if (!this._gc.has(k)) this._gc.set(k, this.geo(d)); return this._gc.get(k); }
@@ -157,19 +157,19 @@ export class Engine {
   // the lantern moves all the time: three directions per picture, each one remembers where the lantern was
   lantern(L) {
     const P = this.G.uLanP.value, F = this.G.uLanF.value; let n = this.fast ? 2 : 3; if (!this.lanOn || F[this.lanN].distanceToSquared(P) > .09) n = 6; this.lanOn = true; const st = this.castM.filter(c => this.lanZones.has(c.zone)), far = (k) => (k.c.x - P.x) ** 2 + (k.c.y - P.y) ** 2 + (k.c.z - P.z) ** 2 < (8.5 + k.r) ** 2;
-    for (let a = 0; a < n; a++) { const i = this.lanN = (this.lanN + 1) % 6; F[i].copy(P); this.cubeFace(this.lanCam, P, i, [...st, ...L.filter(o => far(o.sh) && this.inFace(o.sh, P, this.face[i]))], this.lanRT, i); }
+    for (let a = 0; a < n; a++) { const i = this.lanN = (this.lanN + 1) % 6; F[i].copy(P); this.cubeFace(this.lanCam, P, i, [...st, ...L.filter(o => (o.only === undefined || this.lanZones.has(o.only)) && far(o.sh) && this.inFace(o.sh, P, this.face[i]))], this.lanRT, i); }
   }
   // room lamps: only the directions where something moved since last time are drawn again
   lamps(L) {
     const G = this.G; for (const q of this.slots) if (q.z >= 0 && !this.want.includes(q.z)) q.z = -1;
     for (const z of this.want) if (!this.slots.some(q => q.z === z)) { const q = this.slots.find(a => a.z < 0); if (!q) break; q.z = z; q.sig.fill(-1); q.p.copy(G.uLampP.value[z]); }
-    this.slots.forEach((q, s) => { G.uSlot.value[s] = q.z; if (q.z < 0) { G.uFace.value[s] = 0; return; } const P = q.p; G.uSlotP.value[s].copy(P); const low = q.z === 1 || q.z === 3 || q.z === 6 ? 9 : 3.2, near = L.filter(o => { const k = o.sh, dy = k.c.y - P.y; return dy - k.r < .5 && dy + k.r > -low && (k.c.x - P.x) ** 2 + dy * dy + (k.c.z - P.z) ** 2 < (9 + k.r) ** 2; }); let bits = 0;
+    this.slots.forEach((q, s) => { G.uSlot.value[s] = q.z; if (q.z < 0) { G.uFace.value[s] = 0; return; } const P = q.p; G.uSlotP.value[s].copy(P); const low = q.z === 1 || q.z === 3 || q.z === 6 ? 9 : 3.2, near = L.filter(o => { if (o.only !== undefined && o.only !== q.z) return false; const k = o.sh, dy = k.c.y - P.y; return dy - k.r < .5 && dy + k.r > -low && (k.c.x - P.x) ** 2 + dy * dy + (k.c.z - P.z) ** 2 < (9 + k.r) ** 2; }); let bits = 0;
       for (let i = 0; i < 6; i++) { let h = 0; const on = []; for (const o of near) if (this.inFace(o.sh, P, this.face[i])) { on.push(o); h = (h * 31 + o.id * 7 + o.sh.v) % 9007199254740; } if (!on.length) { q.sig[i] = 0; continue; } bits |= 1 << i; if (q.sig[i] === h) continue; if (q.sig[i] > 0 && this.want.indexOf(q.z) > 1 && ((this.odd_ + i) & 1)) continue; q.sig[i] = h; this.cubeFace(this.lampCam, P, i, on, this.lampRT, s * 6 + i); }
       G.uFace.value[s] = bits; }); this.odd_ = (this.odd_ | 0) + 1;
   }
   // moonlight and torch
   sun(L) {
-    const G = this.G, c = this.sunCam, p = this.cam.position, D = G.uSunD.value, a = tmpV.set(Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, Math.round(p.z * 2) / 2); let h = a.x * 1000 + a.y * 77 + a.z * 13.7; const on = L.filter(o => o.sh.c.distanceToSquared(a) < 81); for (const o of on) h = (h * 31 + o.sh.v) % 9007199254740; if (h === this.sunSig) return; this.sunSig = h;
+    const G = this.G, c = this.sunCam, p = this.cam.position, D = G.uSunD.value, a = tmpV.set(Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, Math.round(p.z * 2) / 2); let h = a.x * 1000 + a.y * 77 + a.z * 13.7; const on = L.filter(o => (o.only === undefined || o.only === G.uCamZ.value) && o.sh.c.distanceToSquared(a) < 81); for (const o of on) h = (h * 31 + o.sh.v) % 9007199254740; if (h === this.sunSig) return; this.sunSig = h;
     c.position.copy(a).addScaledVector(D, 11); c.up.set(0, 1, 0); c.lookAt(a); c.updateMatrixWorld(); G.uSunMat.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.shoot(on, c, this.sunRT, 0, this.depM);
   }
   torch(L) { const G = this.G, c = this.torCam, P = G.uTorP.value, D = G.uTorD.value; c.position.copy(P); c.up.set(0, 1, 0); c.lookAt(P.x + D.x, P.y + D.y, P.z + D.z); c.updateMatrixWorld(); G.uTorMat.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.shoot([...this.castM.filter(k => this.visSet.has(k.zone)), ...L], c, this.torRT, 0, this.depM); }

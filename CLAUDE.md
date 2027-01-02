@@ -1,6 +1,6 @@
 # Mamie t'entend : tout ce qu'il faut savoir pour reprendre
 
-Résumé écrit le 1er janvier 2027, après l'ajout de la musique légère de fond. Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
+Résumé écrit le 2 janvier 2027, après les 7 corrections demandées avec des photos (voiture, fentes, lumière, portes). Le détail des outils est dans `README.md`. En cas de doute, le code a raison sur ce texte.
 
 ## 1. Le projet
 
@@ -35,6 +35,7 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 - La pièce de la grande araignée et la troisième sortie.
 - Retenir sa respiration dans l'armoire.
 - La canne de Mamie (enlevée à sa demande).
+- La voiture sous un drap, et l'effet de caméra trop fort (grain, bords sombres, voile) : il veut bien voir.
 
 ## 4. Ce qui est fait
 
@@ -47,11 +48,18 @@ Jeu d'horreur 3D pour téléphone, inspiré du premier *Granny*, avec **notre pr
 
 **Pas encore de retour de l'utilisateur** sur la fluidité de la grande maison et sur les nouvelles cachettes.
 
-Petite limite connue : depuis la voiture, deux endroits près de l'escalier du garage restent cachés.
-
 ## 5. Dernières livraisons
 
-Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense du regard, du bouton d'action, de la coupure de courant et des pièges à désarmer.
+Aucune tâche acceptée en attente. Demander à l'utilisateur ce qu'il pense de la voiture, de la lumière et des portes faciles à ouvrir.
+
+**Les 7 corrections du 2 janvier**
+- **La voiture** n'a plus de drap. Elle est dessinée par `tools/car.py` et faite d'objets mobiles : `voiture`, `portiere`, `trappe`, `bouchon`, `capot` (posé contre le mur, pour voir la place vide de la batterie). Dans `main.js` : `CAR`, `buildCar()`, `carLook()`. L'objet en main fait briller l'endroit où il va, et le message dit « au garage ». Portière avant = clé, portière arrière = se cacher. Son ombre ne sort pas du garage (`only`), sinon elle coûte cher partout.
+- **Caché dans la voiture**, l'œil est à la place du conducteur, on tourne la tête tout autour.
+- **Fentes** : les deux bouts du mur le long de l'escalier de la cave. `tools/check_gaps.py` cherche toutes les fentes dans la maison finie en 10 secondes (il en reste 0). À relancer si l'utilisateur en voit encore une.
+- **Effet de caméra** : grain, bords sombres, voile et franges de couleur presque enlevés (`FINAL_F`, `uGrain`, `uMist`). Ils ne reviennent un peu qu'avec la peur.
+- **Serviettes** de la salle de bain écartées de la porte.
+- **Toute la surface** d'une porte, d'un tiroir ou de la voiture répond (`onDoor`, `onFur`, `onBox`, `target()`), plus seulement la poignée. `tests/touch.mjs` le vérifie partout.
+- **Interrupteur** : seul le petit bouton bouge (`swing()`).
 
 **Le regard** (`game/js/ai.js`) : envie `{ k: 'stare', h }`, compteur `stareT` (3,2 à 4,6 s), tête penchée `peer`, délai `stareGap` (70 à 150 s) entre deux arrêts.
 - `wardrobe()` choisit une armoire proche, par la distance et le hasard seulement. **Ne jamais y tester si le joueur est dedans.** `before()` donne l'endroit où elle se place.
@@ -109,6 +117,8 @@ Servir le jeu : `python3 -m http.server 8123 --bind 127.0.0.1 -d game`. Playwrig
 
 | Commande | Ce qu'elle vérifie |
 |---|---|
+| `node tests/touch.mjs` | portes, tiroirs et voiture répondent sur toute leur surface |
+| `python3 tools/check_gaps.py` | aucune fente entre les murs |
 | `node tests/stare.mjs` | elle fixe l'armoire sans tricher |
 | `node tests/power.mjs` | coupure de courant, pièges à désarmer |
 | `node tests/hides.mjs h2 h5` | on voit Mamie depuis les cachettes |
@@ -124,7 +134,8 @@ Dans la page, `window.__g` donne accès à tout : `S` (partie), `mind` (Mamie), 
 
 ## 8. À savoir
 
-- **Le dossier `work/` n'est pas dans le dépôt** (plusieurs Go). Changer les règles, Mamie, les écrans, les sons ou les cachettes ne le demande pas. Changer les murs, les meubles ou la lumière demande de tout reconstruire : environ deux heures de calcul, étapes dans `README.md`.
+- **Le dossier `work/` n'est pas dans le dépôt** (plusieurs Go). Changer les règles, Mamie, les écrans, les sons ou les cachettes ne le demande pas. Changer beaucoup les murs, les meubles ou la lumière demande de tout reconstruire : environ deux heures de calcul, étapes dans `README.md`.
+- **Petites retouches de la maison sans `work/`** : `tools/patch.py` modifie directement la maison finie (`tools/wd.py` lit et écrit `world.json` et `world.bin`). Ajouter une étape `@step`, elle n'est faite qu'une fois (`again <nom>` pour recommencer). Il faut `numpy`, et `embreex` pour `check_gaps.py` (`pip install`). Après une reconstruction complète, le relancer en dernier.
 - Les cachettes sont écrites à deux endroits : `HIDES` dans `tools/layout.py` et `plan.hides` dans `game/data/world.json`. Garder les deux pareils.
 - Angle de vue : 0 = nord (−z), direction = (−sin, −cos). Pour Mamie, direction = (+sin, +cos).
 - La lumière et les ombres sont calculées d'avance. Ne pas ajouter de lumière qui bouge sans vérifier avec `tests/stable.mjs` et `tests/speed.mjs`.

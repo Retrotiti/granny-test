@@ -98,11 +98,11 @@ SPOTS=[('s0','B',9.5,Y1+.02,10.9,'valise'),('s1','B',8.45,Y1+.02,8.55,'pied du l
 ('s33','V',10.3,YB+.85,.55,'tonneau'),('s34','V',12.9,YB+.93,.45,'casier'),('s35','V',10.15,YB+.36,5.3,'caisse'),('s36','M',12.85,YB+.89,11.45,'établi'),('s37','M',14.5,YB+.02,6.4,'coin de la chaudière'),('s38','M',10.3,YB+.02,6.35,"coin de l'atelier")]
 # hiding places: id, zone, label, stand point, eye, view, where the button appears (default: the eye)
 # The eye looks towards the stand point, never into the furniture. view: k = what is in front of the eyes (sol: nothing, porte: two doors ajar, couvercle: under a lid,
-# bache: hole in the car cover, planche: the side of the bed above the eyes), lim = how far the head turns (rad, left is negative, none: all the way round), ring = the eye goes round the furniture as the head turns (centre x z, half width, half length south, north)
+# planche: the side of the bed above the eyes), lim = how far the head turns (rad, left is negative, none: all the way round), ring = the eye goes round the furniture as the head turns (centre x z, half width, half length south, north)
 HIDES=[('h1','B','Sous le lit',(8.45,Y1,8.2),(9.02,Y1+.24,7.95),dict(k='sol')),('h2','B',"Dans l'armoire",(5.5,Y1,9.5),(5.07,Y1+1.28,9.5),dict(k='porte',lim=(-.88,.88)),(4.67,Y1+1.45,9.5)),
 ('h3','L','Dans le coffre',(2.1,Y1,1.25),(2.1,Y1+.68,.9),dict(k='couvercle',lim=(-.9,.9)),(2.1,Y1+.62,.5)),('h4','G','Sous le lit de Mamie',(6.25,Y1,1.5),(6.64,Y1+.2,1.5),dict(k='planche',ring=(7.38,1.2,.76,1.06,1.06),lim=(-.5,3.64)),(7.1,Y1+.2,1.5)),
 ('h5','H',"Dans l'armoire",(2.6,Y0,3.6),(2.92,Y0+1.28,3.6),dict(k='porte',lim=(-.88,.88)),(3.45,Y0+1.4,3.6)),('h6','K','Sous la table',(6.7,Y0,2.28),(6.7,Y0+.42,3.1),dict(k='sol'),(6.7,Y0+.66,2.93)),
-('h7','A','Dans la voiture',(5.4,YB,8.8),(5.93,YB+1.1,8.5),dict(k='bache',ring=(6.75,8.5,.82,1.06,1.6)),(5.9,YB+.95,8.5)),('h8','T','Sous la grande table',(12.5,Y0,1.85),(12.5,Y0+.28,2.75),dict(k='sol'),(12.5,Y0+.62,2.45)),
+('h7','A','Dans la voiture',(5.45,YB,9.45),(6.40,YB+1.10,8.80),dict(k='sol'),(5.95,YB+.85,9.45)),('h8','T','Sous la grande table',(12.5,Y0,1.85),(12.5,Y0+.28,2.75),dict(k='sol'),(12.5,Y0+.62,2.45)),
 ('h9','W','Dans la baignoire',(13.6,Y1,2.5),(14.32,Y1+.80,2.0),dict(k='sol'),(14.05,Y1+.6,2.3)),('h10','E','Sous le petit lit',(13.6,Y1,9.3),(14.27,Y1+.17,9.3),dict(k='sol'),(14.2,Y1+.3,9.3)),
 ('h11','V','Dans le grand tonneau',(13.35,YB,4.75),(13.84,YB+1.04,4.85),dict(k='couvercle',lim=(-1.,1.)),(14.35,YB+1.0,4.95))]
 SPAWNS=[('G',5.7,Y1,3.5),('S',8.6,Y0,8.3),('K',5.4,Y0,1.9),('A',4.4,YB,7.6),('H',2.4,Y0,1.2),('T',10.5,Y0,2.0),('Q',11.4,Y0,8.),('V',12.,YB,2.6),('M',11.2,YB,8.6),('W',11.8,Y1,2.6)]
@@ -114,7 +114,7 @@ STAIRS=dict(up=(T,SX,6.6,Y0,2.4,Y1),down=(T,SX,2.4,Y0,6.6,YB)); HOLE1=(0,SX,2.4,
 FRONT=dict(x=2.45,z=Z1,w=1.05,h=2.12); GDOOR=dict(x=6.7,z=Z1,w=3.2,h=2.2)
 START=(8.35,Y1,8.7,.45)
 # things that live in the game itself: rocking chair, clock, television, car, tubes of the kitchen
-LIVE=dict(rock=('E',14.05,Y1,11.15,-2.45),clock=(3.7,Y1+1.6,4.15),tv=(9.35,Y0+.93,9.5),car=dict(x=5.9,y=YB,batt=7.05,start=8.05,fuel=10.55),tube=(6.7,Y0+2.116,3.0),title=dict(her=(2.02,0,3.3),eye=(1.52,0,4.80)))
+LIVE=dict(rock=('E',14.05,Y1,11.15,-2.45),clock=(3.7,Y1+1.6,4.15),tv=(9.35,Y0+.93,9.5),car=dict(x=5.95,y=YB,batt=7.255,start=8.72,fuel=10.615),tube=(6.7,Y0+2.116,3.0),title=dict(her=(2.02,0,3.3),eye=(1.52,0,4.80)))
 # lamp fixtures: model, zone, x,y,z, rot, scale
 FIX=[('Chandelier_02','G',7.,Y1C-.88,2.9,0,.96),('Chandelier_03','H',2.45,YC,7.2,0,.72),('Chandelier_01','S',7.,YC,9.,0,1.0),('caged_hanging_light','K',6.7,YC,3.,0,.86),('hanging_industrial_lamp','A',4.2,YBC+.02,6.,0,.62),('lantern_chandelier_01','T',12.5,YC,2.9,0,.95),('hanging_industrial_lamp','M',12.3,YBC+.02,9.,0,.62)]
 BULBS=[('B',7.,Y1C,9.4),('L',2.45,Y1C,7.),('Q',12.5,YC,9.3),('C',9.5,Y1C,5.95),('W',12.5,Y1C,2.7),('E',12.5,Y1C,9.3),('V',12.2,YBC,3.)]
