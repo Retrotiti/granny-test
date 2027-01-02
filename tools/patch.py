@@ -225,4 +225,66 @@ def batterie():   # a real battery (its posts on the side of the cables), its cl
         W['dyn'][n]=[]
         for m,b in ms.items(): p,nn,u,l,i=b.get(); W['dyn'][n].append(H.put(dict(m='@'+m),p,nn,u,i))
     print('  ',{n:sum(d['ni']//3 for d in W['dyn'][n]) for n in D})
+@step
+def couvercles():   # the barrels standing in the cellar had a head without any light: one saw a black hole, and what was put on them floated. New boards on it, lit like the edge around
+    b=next(d for d in W['stat'] if d['z']==12 and d['m'].startswith('wine_barrel')); bp,bn,bl=H.pos(b),H.nor(b),H.light(b).astype(float); d=find(12,'@plank')[0]; p,n,u,i,l=H.pos(d),H.nor(d),H.uv(d),H.idx(d),H.light(d); P2,N2,U2,I2,L2=[p],[n],[u],[i],[l.astype(float)]; c=len(p)
+    for x,z,y,r,turn in((10.35,.527,-2.0605,.284,.5),(11.75,.50,-2.0605,.284,-.35),(14.35,4.95,-1.8255,.362,1.1)):
+        rim=(abs(bp[:,1]-y-.03)<.03)&(np.hypot(bp[:,0]-x,bp[:,2]-z)<r+.06)&(bn[:,1]>.5)&(bl[:,6]>100); assert rim.sum()>20; co,si=np.cos(turn),np.sin(turn)
+        for k in range(6):
+            a,e_=-r+k*2*r/6+.001,-r+(k+1)*2*r/6-.001; t=np.linspace(a,e_,6); e=np.sqrt(np.maximum(r*r-t*t,1e-6)); m=len(t); h=y-.0006*((k*5+1)%3); q=np.r_[np.c_[t,-e],np.c_[t,e]]; w=np.c_[x+q[:,0]*co-q[:,1]*si,np.full(2*m,h),z+q[:,0]*si+q[:,1]*co]
+            f=np.array([v for j in range(m-1) for v in((j,m+j,j+1),(j+1,m+j,m+j+1))]); g=np.cross(w[f[0][1]]-w[f[0][0]],w[f[0][2]]-w[f[0][0]])[1]; f=f if g>0 else f[:,::-1]
+            g=np.hypot(bp[rim][:,0][None]-w[:,0][:,None],bp[rim][:,2][None]-w[:,2][:,None]); v=1/(g+.12)**2; lt=(v@bl[rim])/v.sum(1,keepdims=True)*.92
+            P2.append(w); N2.append(np.tile([0,1.,0],(2*m,1))); U2.append(np.c_[q[:,0]+.37*k+x,q[:,1]*.9+.21*k]); I2.append(f+c); L2.append(lt); c+=2*m
+    H.put(d,p=np.concatenate(P2),n=np.concatenate(N2),u=np.concatenate(U2),i=np.concatenate(I2),l=np.clip(np.round(np.concatenate(L2)),0,255))
+@step
+def vide_linge():   # the laundry chute going through the kitchen was a raw wooden block: tiles, paint and mouldings like the walls of the room
+    from scipy.spatial import cKDTree
+    from geo import box
+    d=find(5,'@trim')[0]; p,n,u,i,l=H.pos(d),H.nor(d),H.uv(d),H.idx(d),H.light(d).astype(float); X0,X1,Z1=4.62,5.38,.62; A=p[i]; inn=((A>(X0-.006,-.01,-.01))&(A<(X1+.006,2.76,Z1+.006))).all((1,2)); own=np.unique(i[inn]); print('  block',int(inn.sum()))
+    def lit(q,m,k=6):   # the light already calculated on the block, side by side
+        o=np.empty((len(q),8))
+        for ax,s in((0,-1),(0,1),(2,1),(1,1),(1,-1),(2,-1)):
+            w=np.where((m[:,ax]*s>.7))[0]
+            if not len(w): continue
+            e=own[n[own][:,ax]*s>.9] if ax!=1 and not(ax==2 and s<0) else own[n[own][:,2]>.9]; D,K=cKDTree(p[e]).query(q[w],k=k); v=1/(D+.02)**2; o[w]=(v[...,None]*l[e][K]).sum(1)/v.sum(1,keepdims=True)
+        return o
+    R={}
+    for (a,b,nn,len_),off in zip((((X0,.07),(X0,Z1),(-1,0,0),.55),((X0,Z1),(X1,Z1),(0,0,1),.76),((X1,Z1),(X1,.07),(1,0,0),.55)),(0,.55,1.31)):
+        for m,y0,y1,rows,sc in(('@tile',0,1.45,7,.9),('@plK',1.45,2.75,6,2.2)):
+            s=np.linspace(0,1,5); y=np.linspace(y0,y1,rows); S_,Y=np.meshgrid(s,y); q=np.c_[(a[0]+(b[0]-a[0])*S_).ravel(),Y.ravel(),(a[1]+(b[1]-a[1])*S_).ravel()]; f=np.array([v for r in range(rows-1) for k in range(4) for v in((r*5+k,r*5+k+1,(r+1)*5+k+1),(r*5+k,(r+1)*5+k+1,(r+1)*5+k))]); g=np.cross(q[f[0][1]]-q[f[0][0]],q[f[0][2]]-q[f[0][0]])@np.array(nn); f=f if g>0 else f[:,::-1]
+            N=np.tile(np.array(nn,float),(len(q),1)); z=R.setdefault(m,[[],[],[],[],[],0]); z[0].append(q); z[1].append(N); z[2].append(np.c_[(off+S_.ravel()*len_)/sc+.078,Y.ravel()/sc]); z[3].append(f+z[5]); z[4].append(lit(q,N)); z[5]+=len(q)
+    for m,z in R.items(): W['stat'].append(H.put(dict(z=5,m=m,t=[1,1,1]),*[np.concatenate(v) for v in z[:4]],np.clip(np.round(np.concatenate(z[4])),0,255)))
+    b=Buf()
+    for y0,y1,o in((.0,.13,.022),(.13,.15,.014),(1.435,1.48,.018),(2.655,2.70,.022),(2.69,2.75,.048)):   # skirting board, rail, cornice: same heights as on the walls
+        box(b,(X0-o,y0,Z1-.03),(X1+o,y1,Z1+o),grain=0); box(b,(X0-o,y0,.07),(X0+.03,y1,Z1-.03),grain=2); box(b,(X1-.03,y0,.07),(X1+o,y1,Z1-.03),grain=2)
+    bp,bn,bu,_,bi=b.get(); i=i[~inn]; H.put(d,p=np.r_[p,bp],n=np.r_[n,bn],u=np.r_[u,bu],i=np.r_[i,bi+len(p)],l=np.clip(np.round(np.r_[l,lit(bp,bn)]),0,255))
+@step
+def envers():   # the cloth hanging around the large table and all the plates were inside out: one saw the wood of the table through the cloth (check_back.py)
+    import relight as RL
+    c=find(7,'@cloth')[0]; e=find(7,'@enamel')[0]; p,n,i=H.pos(c),H.nor(c).copy(),H.idx(c).copy(); q=p[i]; S_=((q>(10.8,.3,2.1))&(q<(14.3,.79,3.75))).all((1,2)); out=np.array([12.5,0,2.9]); g=np.cross(q[:,1]-q[:,0],q[:,2]-q[:,0]); box=S_&(q[:,:,1].min(1)>.745)&((abs(q[:,:,0]-12.5)<1.5005).all(1))&((abs(q[:,:,2]-2.9)<.5405).all(1))
+    sk=S_&~box; print('  cloth',int(S_.sum()),'hanging',int(sk.sum())); assert sk.sum()==2100
+    i[sk]=i[sk][:,::-1]; v=np.unique(i[sk]); assert not np.isin(v,i[~sk]).any(); n[v]*=-1; H.put(c,p,n,H.uv(c),i,H.light(c)); H.put(e,n=-H.nor(e),i=H.idx(e)[:,::-1])
+    pan,parts,mvs=RL.room(H,'T'); k=[j for j,a in enumerate(parts) if a['d'] is c or a['d'] is e]; M,V=kept('nappe',lambda:RL.raw('T',pan,parts,mvs,.6,k))
+    for j,l in RL.points(V,parts).items():
+        if j in k: H.put(parts[j]['d'],l=l)
+@step
+def bord_nappe():   # a slit between the top of the table and the hanging cloth: its first row now touches the edge
+    c=find(7,'@cloth')[0]; p,n=H.pos(c).copy(),H.nor(c).copy(); out=np.maximum(abs(p[:,0]-12.5)-1.5,abs(p[:,2]-2.9)-.54); m=(abs(p[:,1]-.768)<.003)&(out>.008)&(out<.03); print('  edge',int(m.sum())); assert 140<m.sum()<170; q=p[m]; q[:,0]=q[:,0].clip(11.006,13.994); q[:,2]=q[:,2].clip(2.366,3.434); q[:,1]=.7765; p[m]=q; n[m]=n[m]*.6+[0,.8,0]; H.put(c,p,n,H.uv(c),H.idx(c),H.light(c))
+@step
+def noirs():   # boards whose corners are hidden inside their neighbours had no light at all: black backs of chairs, black crates, black bands on the wardrobes (check_dark.py). They take the light of what is around and faces the same way
+    import check_dark as CD; from scipy.spatial import cKDTree
+    Z={}; todo=list(CD.seen(H))
+    for z in {d['z'] for _,d,*_ in todo}:
+        D=[d for d in W['stat'] if d['z']==z]; P_,N_,L_=(np.concatenate([f(d) for d in D]) for f in(H.pos,H.nor,H.light)); m=L_[:,:7].astype(int).sum(1)>60; Z[z]=(cKDTree(P_[m]),N_[m],L_[m].astype(float))
+    tot=0
+    for k,d,T,N,C,a,n0 in todo:
+        t=H.idx(d); l=H.light(d).astype(float).copy(); dark=l[:,:7].sum(1)<CD.DARK; tree,NN,LL=Z[d['z']]; S_=np.zeros_like(l); w_=np.zeros(len(l)); big=(n0==3)|(a>4e-4)
+        D,K=tree.query(C,k=400,distance_upper_bound=.8); K0=np.minimum(K,len(NN)-1); al=(NN[K0]*N[:,None]).sum(2); w=np.where(np.isfinite(D),np.clip(al-.35,0,1)/(np.minimum(D,9)+.05)**2,0); s=w.sum(1); ok=big&(s>1e-3)
+        new=(w[...,None]*LL[K0]).sum(1)/np.maximum(s,1e-9)[:,None]*.9
+        for j in np.where(ok)[0]:
+            for v in t[T[j]]:
+                if dark[v]: S_[v]+=new[j]*a[j]; w_[v]+=a[j]
+        m=w_>0
+        if m.any(): l[m]=S_[m]/w_[m][:,None]; H.put(d,l=np.clip(np.round(l),0,255)); tot+=int(m.sum())
+    print('  corners lit again',tot)
 H.save()

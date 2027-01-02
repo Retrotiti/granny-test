@@ -1,0 +1,10 @@
+// Deals the things of the game a few hundred times at every level: each one must be there, at one of its own places, never two at the same place, and both exits must always be possible.
+import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright'); const N = +(process.argv[2] || 60);
+const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 400, height: 200 } }), er = []; p.on('pageerror', e => er.push(e.message));
+await p.goto('http://127.0.0.1:8123/?nofs&nosw&q=leger'); await p.waitForFunction('window.__ready===true', null, { timeout: 60000 });
+const r = await p.evaluate((N) => { const g = __g, bad = {}, where = {}; let games = 0; const say = (t) => { bad[t] = (bad[t] || 0) + 1; };
+  for (const level of ['entrainement', 'facile', 'normal', 'difficile', 'extreme']) for (let n = 0; n < N; n++) { g.opt.level = level; g.opt.night = n % 2 === 1; g.newGame(); games++; const at = {}, have = {};
+    for (const it of g.obj.items) { have[it.k] = (have[it.k] || 0) + 1; if (![it.x, it.y, it.z].every(Number.isFinite)) say('no place: ' + it.k); const s = it.spot ?? (it.c !== undefined ? 'meuble ' + it.c : undefined); if (s === undefined) say('nowhere: ' + it.k); else { if (it.spot && !(g.W.P.lay[s] && g.W.P.lay[s][it.k])) say(it.k + ' at ' + s + ', which is not one of its places'); if (at[s]) say('two things at ' + s + ': ' + at[s] + ' and ' + it.k); at[s] = it.k; (where[it.k] ??= {})[s] = 1; } }
+    for (const k of ['crowbar', 'cutters', 'key', 'battery', 'wrench', 'can', 'carkey']) if (have[k] !== 1) say(level + ': ' + (have[k] || 0) + ' ' + k); }
+  return { games, bad, places: Object.fromEntries(Object.entries(where).map(([k, v]) => [k, Object.keys(v).length])), things: g.obj.items.length }; }, N);
+console.log(JSON.stringify(r)); console.log(Object.keys(r.bad).length || er.length ? 'ECHEC' : 'tout est bon', er); await b.close(); process.exit(Object.keys(r.bad).length || er.length ? 1 : 0);
